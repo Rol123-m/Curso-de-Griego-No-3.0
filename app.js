@@ -303,7 +303,7 @@ class CursoGriegoApp {
               <div class="form-group"><label for="vps-email">Correo electrónico</label><input id="vps-email" type="email" class="form-control" autocomplete="username" required></div>
               <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
               <button type="submit" class="btn btn-block">Entrar a mi curso</button>
-              <button type="button" id="vps-recovery-request" class="btn btn-block" style="margin-top:10px;background:transparent;color:var(--primary);border:1px solid var(--primary)" onclick="window.cursoGriegoApp.solicitarRecuperacion()">Olvidé mi contraseña</button>
+              <button type="button" id="vps-recovery-request" class="btn btn-block" style="margin-top:10px;background:transparent;color:var(--primary);border:1px solid var(--primary)" onclick="window.app.solicitarRecuperacion()">Olvidé mi contraseña</button>
               <p class="text-muted" style="margin-top:14px">Tu cuenta determinará automáticamente tu matrícula y grupo.</p>
             </form>
             <div id="loginError" class="alert alert-danger mt-20 d-none"><span id="errorText"></span></div>
