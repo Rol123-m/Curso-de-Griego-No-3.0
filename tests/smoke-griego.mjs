@@ -15,6 +15,12 @@ for (const path of ["styles.css", "supabase-client.js", "app.js", "student-porta
   assert.ok(existsSync(new URL("../" + path, import.meta.url)), "Falta el recurso local: " + path);
 }
 assert.ok(portal.includes("41fd36e7-54c9-45b4-b75c-764199fc309c"), "El portal debe permanecer ligado al curso de Griego.");
+assert.ok(app.includes("async cargarUsuarioAutenticado(user, db)"), "La restauración debe reconstruir el usuario autenticado.");
+assert.ok(app.includes("db.auth.getUser(session.access_token)"), "La sesión persistida debe verificarse en el servidor.");
+assert.ok(app.includes("await this.cargarUsuarioAutenticado(authData.user, db)"), "El usuario y su matrícula deben restaurarse antes de mostrar el campus.");
+assert.ok(!app.includes("localStorage.removeItem('usuarioActual');\\n        localStorage.removeItem('autenticado');\\n        try {"), "La verificación no debe borrar la identidad local en cada recarga.");
+assert.ok(html.includes("app.js?v=20261212-session-restore-1"), "El HTML debe cargar la corrección de restauración de sesión.");
+
 const styles = read("styles.css");
 assert.ok(styles.includes(".gp-brand-logo") && styles.includes("border-radius:50%!important"), "El logotipo del campus debe tener formato circular.");
 assert.ok(portal.includes("async navigateResource(delta)"), "El modal debe permitir avanzar y retroceder entre recursos de una lección.");
