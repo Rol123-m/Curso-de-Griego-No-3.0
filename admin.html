@@ -36,6 +36,7 @@
         <button class="nav-item" data-view="requests"><span>▤</span> Inscripciones <b id="pending-count" class="nav-count">0</b></button>
         <button class="nav-item" data-view="students"><span>♙</span> Estudiantes</button>
         <button class="nav-item" data-view="courses"><span>▣</span> Cursos</button>
+        <button class="nav-item" data-view="forms"><span>▧</span> Formularios</button>
         <button class="nav-item" data-view="staff"><span>♧</span> Equipo y Dirección</button>
         <button class="nav-item" data-view="account"><span>⚙</span> Mi cuenta</button>
       </nav>
@@ -79,6 +80,35 @@
       <section id="view-courses" class="view hidden">
         <div class="section-heading"><div><p class="eyebrow">OFERTA ACADÉMICA</p><h2>Cursos conectados</h2><p class="muted">Cursos publicados en Supabase, matrículas activas y docentes asignados.</p></div></div>
         <div id="courses-list" class="course-grid"><div class="empty-state">Cargando cursos…</div></div>
+      </section>
+
+
+      <section id="view-forms" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">ADMISIONES</p><h2>Formularios de inscripción</h2><p class="muted">Administra desde este panel los formularios públicos de Griego Koiné y Hebreo Bíblico.</p></div></div>
+        <div class="toolbar"><label>Curso <select id="form-course-select"></select></label><span id="form-editor-status" class="form-message" role="status"></span></div>
+        <div class="notice-card" style="margin-top:14px"><div class="notice-icon">▧</div><div><strong id="form-course-title">Configuración del formulario</strong><p>Los cambios se guardan en el mismo formulario que utilizan los enlaces públicos de inscripción.</p></div></div>
+        <div class="form-grid" style="margin-top:18px">
+          <label>Título del formulario<input id="form-title" maxlength="180"></label>
+          <label>Mensaje de confirmación<textarea id="form-confirmation" rows="3" maxlength="1000"></textarea></label>
+          <label class="wide">Introducción<textarea id="form-intro" rows="3" maxlength="2000"></textarea></label>
+          <label class="check-option"><input id="form-open" type="checkbox"> Inscripciones abiertas</label>
+          <div><button id="save-form-settings" class="primary" type="button">Guardar configuración</button></div>
+        </div>
+        <div class="section-heading" style="margin-top:26px"><div><h2>Preguntas del formulario</h2><p class="muted">Puedes editar, ordenar, activar o desactivar preguntas sin borrar las respuestas ya recibidas.</p></div></div>
+        <div id="form-fields-list" class="data-list"></div>
+        <div class="card" style="margin-top:18px;padding:18px">
+          <h3>Añadir pregunta</h3>
+          <div class="form-grid">
+            <label>Identificador interno<input id="new-field-key" placeholder="ej. ciudad" pattern="[a-z][a-z0-9_]*"></label>
+            <label>Texto visible<input id="new-field-label" maxlength="180"></label>
+            <label>Tipo<select id="new-field-type"><option value="text">Texto</option><option value="email">Correo</option><option value="tel">Teléfono</option><option value="number">Número</option><option value="textarea">Texto largo</option><option value="select">Selección</option></select></label>
+            <label>Opciones (separadas por coma)<input id="new-field-options" placeholder="Opción 1, Opción 2"></label>
+            <label>Texto de ayuda<input id="new-field-help" maxlength="300"></label>
+            <label>Orden<input id="new-field-order" type="number" min="1" value="15"></label>
+            <label class="check-option"><input id="new-field-required" type="checkbox"> Respuesta obligatoria</label>
+          </div>
+          <button id="add-form-field" class="primary" type="button" style="margin-top:14px">Añadir pregunta</button>
+        </div>
       </section>
 
       <section id="view-staff" class="view hidden">
@@ -146,6 +176,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-client.js"></script>
-  <script src="admin.js?v=20261211-3"></script>
+  <script src="admin.js?v=20261211-unified"></script>
 </body>
 </html>
