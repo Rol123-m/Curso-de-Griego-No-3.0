@@ -194,29 +194,107 @@ class CursoGriegoApp {
     // AUTENTICACIÓN
     // ================================
     async verificarAutenticacion() {
-        localStorage.removeItem('usuarioActual');
-        localStorage.removeItem('autenticado');
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
         try {
             const ready = await window.VPS_SUPABASE_READY;
-            const { data:{session} } = await ready.client.auth.getSession();
-            if (session) {
-                const { data:p } = await ready.client.from('profiles').select('id,full_name,email,role,direction_title,account_status,is_active').eq('id',session.user.id).maybeSingle();
-                if (p && p.is_active && p.account_status === 'active') {
-                    /* Se conserva la sesión persistente; la identidad se vuelve a validar al entrar. */
+            const db = ready.client;
+            const { data: sessionData, error: sessionError } = await db.auth.getSession();
+            if (sessionError) throw sessionError;
+
+            const session = sessionData?.session;
+            if (session?.access_token) {
+                const { data: authData, error: authError } = await db.auth.getUser(session.access_token);
+                if (authError) {
+                    if (authError.status === 401) await db.auth.signOut();
+                    throw authError;
                 }
-            }
-        } catch(e) { console.warn('Sesión pendiente de iniciar:',e.message); }
-        // Respaldo para enlaces de recuperación que llegan con type=recovery en el fragmento.
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-        if (hashParams.get('type') === 'recovery') {
-            const { data:{session} } = await (await window.VPS_SUPABASE_READY).client.auth.getSession();
-            if (session) {
-                this.recuperacionActiva = true;
-                this.mostrarFormularioNuevaContrasena();
+                if (!authData?.user) throw new Error('No se pudo verificar la identidad de la sesión.');
+
+                if (hashParams.get('type') === 'recovery') {
+                    this.recuperacionActiva = true;
+                    this.mostrarFormularioNuevaContrasena();
+                    return;
+                }
+
+                await this.cargarUsuarioAutenticado(authData.user, db);
+                this.mostrarDashboard();
                 return;
+            }
+        } catch (error) {
+            console.warn('No se pudo restaurar la sesión de Griego:', error.message);
+            this.usuarioActual = null;
+            localStorage.removeItem('usuarioActual');
+            localStorage.removeItem('autenticado');
+        }
+
+        if (hashParams.get('type') === 'recovery') {
+            try {
+                const { data: { session } } = await (await window.VPS_SUPABASE_READY).client.auth.getSession();
+                if (session) {
+                    this.recuperacionActiva = true;
+                    this.mostrarFormularioNuevaContrasena();
+                    return;
+                }
+            } catch (error) {
+                console.warn('No se pudo comprobar el enlace de recuperación:', error.message);
             }
         }
         if (!this.recuperacionActiva) this.mostrarSeleccionGrupo();
+    }
+
+    async cargarUsuarioAutenticado(user, db) {
+        if (!user?.id) throw new Error('No se pudo identificar la cuenta.');
+
+        const { data: profile, error: profileError } = await db.from('profiles')
+            .select('id,full_name,email,role,direction_title,account_status,is_active')
+            .eq('id', user.id).single();
+        if (profileError) throw profileError;
+        if (!profile || !profile.is_active || profile.account_status !== 'active') {
+            throw new Error('Tu cuenta está inactiva. Contacta con Dirección.');
+        }
+
+        if (profile.role === 'estudiante') {
+            const { data: rows, error: enrollmentError } = await db.from('enrollments')
+                .select('id,course_id,group_code,status,courses(id,slug,name)')
+                .eq('student_id', user.id).eq('status', 'active');
+            if (enrollmentError) throw enrollmentError;
+            const enrollment = (rows || []).find(row => row.courses?.slug === 'griego-koine');
+            if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en este curso.');
+
+            this.usuarioActual = {
+                id: user.id,
+                nombre: profile.full_name,
+                email: profile.email,
+                rol: 'estudiante',
+                esProfesor: false,
+                grupo: enrollment.group_code || '',
+                grupoNombre: enrollment.group_code ? (CONFIG.GRUPOS[enrollment.group_code]?.nombre || 'Grupo ' + enrollment.group_code) : 'Griego Koiné',
+                progreso: this.obtenerProgresoUsuario(user.id)
+            };
+        } else if (profile.role === 'profesor' || profile.role === 'direccion') {
+            const { data: assignments, error: assignmentError } = await db.from('course_teachers')
+                .select('course_id,courses(id,slug,name)').eq('teacher_id', user.id);
+            if (assignmentError) throw assignmentError;
+            if (profile.role === 'profesor' && !(assignments || []).some(row => row.courses?.slug === 'griego-koine')) {
+                throw new Error('No tienes asignación docente en Griego Koiné.');
+            }
+            this.usuarioActual = {
+                id: user.id,
+                nombre: profile.full_name,
+                email: profile.email,
+                rol: profile.direction_title || profile.role,
+                esProfesor: true,
+                grupos: ['ALFA', 'BETA', 'GAMMA'],
+                permisos: ['ver_todos_grupos', 'editar_contenido', 'ver_estadisticas']
+            };
+        } else {
+            throw new Error('Tu cuenta no tiene un rol habilitado para este curso.');
+        }
+
+        this.usuarioActual.supabaseUserId = user.id;
+        localStorage.setItem('usuarioActual', JSON.stringify(this.usuarioActual));
+        localStorage.setItem('autenticado', 'true');
+        return this.usuarioActual;
     }
 
     mostrarFormularioNuevaContrasena() {
@@ -382,32 +460,7 @@ class CursoGriegoApp {
             });
             if (sessionError || !sessionData.user) throw sessionError || new Error('No se pudo establecer la sesión.');
             const user = sessionData.user;
-            const { data: profile, error: pe } = await db.from('profiles')
-              .select('id,full_name,email,role,direction_title,account_status,is_active')
-              .eq('id', user.id).single();
-            if (pe) throw pe;
-            if (!profile || !profile.is_active || profile.account_status !== 'active') throw new Error('Tu cuenta está inactiva. Contacta con Dirección.');
-            let enrollment = null;
-            let teacher = false;
-            if (profile.role === 'estudiante') {
-              const { data: rows, error: ee } = await db.from('enrollments')
-                .select('id,course_id,group_code,status,courses(id,slug,name)')
-                .eq('student_id', user.id).eq('status','active');
-              if (ee) throw ee;
-              enrollment = (rows || []).find(x => x.courses?.slug === 'griego-koine');
-              if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en este curso.');
-              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:'estudiante', esProfesor:false, grupo:enrollment.group_code || '', grupoNombre:enrollment.group_code ? (CONFIG.GRUPOS[enrollment.group_code]?.nombre || 'Grupo '+enrollment.group_code) : 'Griego Koiné', progreso:this.obtenerProgresoUsuario(user.id) };
-            } else if (profile.role === 'profesor' || profile.role === 'direccion') {
-              const { data: assignments, error: ae } = await db.from('course_teachers')
-                .select('course_id,courses(id,slug,name)').eq('teacher_id',user.id);
-              if (ae) throw ae;
-              if (profile.role === 'profesor' && !(assignments||[]).some(x=>x.courses?.slug==='griego-koine')) throw new Error('No tienes asignación docente en Griego Koiné.');
-              teacher = true;
-              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:profile.direction_title || profile.role, esProfesor:true, grupos:['ALFA','BETA','GAMMA'], permisos:['ver_todos_grupos','editar_contenido','ver_estadisticas'] };
-            } else throw new Error('Tu cuenta no tiene un rol habilitado para este curso.');
-            this.usuarioActual.supabaseUserId = user.id;
-            localStorage.setItem('usuarioActual', JSON.stringify(this.usuarioActual));
-            localStorage.setItem('autenticado','true');
+            await this.cargarUsuarioAutenticado(user, db);
             this.mostrarDashboard();
         } catch (error) {
             await window.vpsSupabase?.auth.signOut();
