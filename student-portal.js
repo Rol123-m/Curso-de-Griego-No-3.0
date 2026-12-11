@@ -5,7 +5,7 @@ constructor(app){this.app=app;this.tab='inicio';this.opened=null;this.selected=n
 async db(){if(!this.dbc)this.dbc=(await window.VPS_SUPABASE_READY).client;return this.dbc}
 uid(){return this.app.usuarioActual.supabaseUserId||this.app.usuarioActual.id}
 get teacher(){return !!this.app.usuarioActual.esProfesor}
-resources(l){let c=l.content||{};return [...(c.resources||[]).map((x,i)=>({...x,key:'r-'+i,kind:'Material'})),...(c.games||[]).map((x,i)=>({...x,key:'g-'+i,kind:'Práctica'}))];}
+resources(l){let c=l.content||{};return [...(c.resources||[]).map((x,i)=>({...x,title:x.titulo||x.title||'Recurso',type:x.tipo||x.type||'html',key:'r-'+i,kind:'Material'})),...(c.games||[]).map((x,i)=>({...x,title:x.titulo||x.title||'Práctica',type:'html',key:'g-'+i,kind:'Práctica'}))];}
 row(l,uid){return this.d.progress.find(p=>p.lesson_id===l.id&&p.student_id===(uid||this.uid()))}
 state(lid,key,uid){let p=this.d.progress.find(x=>x.lesson_id===lid&&x.student_id===(uid||this.uid()));return p?.last_position?.resources?.[key]||null}
 pct(l,uid){return Number(this.row(l,uid)?.percent_complete)||0}
