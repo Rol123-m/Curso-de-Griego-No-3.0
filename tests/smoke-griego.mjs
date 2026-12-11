@@ -15,6 +15,10 @@ for (const path of ["styles.css", "supabase-client.js", "app.js", "student-porta
   assert.ok(existsSync(new URL("../" + path, import.meta.url)), "Falta el recurso local: " + path);
 }
 assert.ok(portal.includes("41fd36e7-54c9-45b4-b75c-764199fc309c"), "El portal debe permanecer ligado al curso de Griego.");
+const styles = read("styles.css");
+assert.ok(styles.includes(".gp-brand-logo") && styles.includes("border-radius:50%!important"), "El logotipo del campus debe tener formato circular.");
+assert.ok(portal.includes("async navigateResource(delta)"), "El modal debe permitir avanzar y retroceder entre recursos de una lección.");
+assert.ok(portal.includes("data-resource-nav"), "El modal debe mostrar controles de navegación.");
 assert.ok(portal.includes("teacherLessonTools(){"), "La pestaña Unidades debe incluir las herramientas docentes.");
 assert.ok(portal.includes("teacherForumTool(){"), "La pestaña Foro debe incluir la creación de temas.");
 assert.ok(portal.includes("teacherExamTools(){"), "La pestaña Evaluaciones debe incluir la creación de pruebas.");
