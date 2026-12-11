@@ -686,10 +686,7 @@ class CursoGriegoApp {
             this.mostrarExito(`¡Semana ${semana} desbloqueada!`);
         }
         // Código de administrador
-        else if (codigo === CONFIG.CODIGO_ADMIN) {
-            this.desbloquearTodasSemanas();
-            this.mostrarExito('¡Todas las semanas desbloqueadas con código de administrador!');
-        }
+
         else {
             this.mostrarErrorDesbloqueo('Código de desbloqueo inválido');
         }
