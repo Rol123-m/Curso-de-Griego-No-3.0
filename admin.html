@@ -36,6 +36,7 @@
         <button class="nav-item" data-view="requests"><span>▤</span> Inscripciones <b id="pending-count" class="nav-count">0</b></button>
         <button class="nav-item" data-view="students"><span>♙</span> Estudiantes</button>
         <button class="nav-item" data-view="courses"><span>▣</span> Cursos</button>
+        <button class="nav-item" data-view="exams"><span>✓</span> Exámenes</button>
         <button class="nav-item" data-view="forms"><span>▧</span> Formularios</button>
         <button class="nav-item" data-view="staff"><span>♧</span> Equipo y Dirección</button>
         <button class="nav-item" data-view="account"><span>⚙</span> Mi cuenta</button>
@@ -82,6 +83,12 @@
         <div id="courses-list" class="course-grid"><div class="empty-state">Cargando cursos…</div></div>
       </section>
 
+
+      <section id="view-exams" class="view hidden exams-workspace">
+        <div class="exams-hero"><div><span class="exams-kicker">EVALUACIÓN ACADÉMICA</span><h2>Exámenes de Griego Koiné</h2><p>Administra preguntas, configura intentos y tiempo, y revisa exactamente cómo verá la evaluación el estudiante.</p></div><button id="exam-create" class="primary">＋ Crear examen</button></div>
+        <div class="exams-toolbar"><label class="exam-search">⌕ <input id="exam-search" placeholder="Buscar examen por título…"></label><select id="exam-status-filter"><option value="all">Todos los estados</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></div>
+        <div id="exam-summary" class="exam-summary"></div><div id="exams-list" class="exams-list"><div class="empty-state">Cargando exámenes…</div></div>
+      </section>
 
       <section id="view-forms" class="view forms-workspace">
         <div class="forms-hero">
@@ -208,5 +215,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-client.js?v=20261211-isolated-auth"></script>
   <script src="admin.js?v=20261211-province-country-1"></script>
+  <script src="exams-admin.js?v=20261211-exam-workspace-1"></script>
 </body>
 </html>
