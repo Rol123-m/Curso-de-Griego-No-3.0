@@ -296,7 +296,7 @@ class CursoGriegoApp {
               if (ee) throw ee;
               enrollment = (rows || []).find(x => x.courses?.slug === 'griego-koine');
               if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en Griego Koiné.');
-              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:'estudiante', esProfesor:false, grupo:enrollment.group_code || '', grupoNombre:enrollment.group_code ? 'Grupo '+enrollment.group_code : 'Griego Koiné', progreso:this.obtenerProgresoUsuario(user.id) };
+              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:'estudiante', esProfesor:false, grupo:enrollment.group_code || '', grupoNombre:enrollment.group_code ? (CONFIG.GRUPOS[enrollment.group_code]?.nombre || 'Grupo '+enrollment.group_code) : 'Griego Koiné', progreso:this.obtenerProgresoUsuario(user.id) };
             } else if (profile.role === 'profesor' || profile.role === 'direccion') {
               const { data: assignments, error: ae } = await db.from('course_teachers')
                 .select('course_id,courses(id,slug,name)').eq('teacher_id',user.id);
