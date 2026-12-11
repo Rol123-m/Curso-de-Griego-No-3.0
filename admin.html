@@ -103,7 +103,7 @@
       <div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2>Editar estudiante</h2></div><button type="button" class="close-modal" data-close="edit-dialog">×</button></div>
       <input id="edit-id" type="hidden">
       <label>Nombre completo<input id="edit-name" required></label>
-      <label>Correo electrónico<input id="edit-email" type="email" required></label>
+      <label>Nombre de usuario<input id="edit-username" minlength="4" maxlength="32" pattern="[a-z0-9]+([._][a-z0-9]+)*" required></label>
       <label>Teléfono<input id="edit-phone"></label>
       <label>Dirección<textarea id="edit-address" rows="3"></textarea></label>
       <label>Estado de la cuenta<select id="edit-status"><option value="active">Activa</option><option value="suspended">Suspendida</option></select></label>
@@ -120,9 +120,10 @@
 
   <dialog id="access-dialog" class="modal">
     <div class="modal-head"><div><p class="eyebrow">ACCESO GENERADO</p><h2>Cuenta preparada</h2></div><button type="button" class="close-modal" data-close="access-dialog">×</button></div>
-    <p class="muted">Copia este enlace seguro y envíaselo a la persona. Podrá establecer su propia contraseña.</p>
-    <div class="copy-field"><input id="access-link" readonly><button id="copy-access" class="secondary">Copiar</button></div>
-    <p class="security-note">El enlace es personal y no debe publicarse. Si no se muestra, revisa la configuración del correo saliente de Supabase.</p>
+    <p class="muted">Entrega estas credenciales al estudiante por el medio de contacto que tengas disponible. La contraseña inicial se muestra una sola vez.</p>
+    <label>Nombre de usuario<div class="copy-field"><input id="access-username" readonly><button type="button" class="secondary" data-copy="access-username">Copiar</button></div></label>
+    <label>Contraseña inicial<div class="copy-field"><input id="access-password" readonly><button type="button" class="secondary" data-copy="access-password">Copiar</button></div></label>
+    <p class="security-note">El estudiante podrá cambiar la contraseña después de entrar. Si se pierde, Administración puede generar otra.</p>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
