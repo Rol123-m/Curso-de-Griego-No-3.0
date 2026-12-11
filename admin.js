@@ -1,0 +1,124 @@
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const state = { user:null, profile:null, courses:[], students:[], staff:[], requests:[], enrollments:[], currentRequest:null };
+  const supa = () => window.vpsSupabase;
+  const notify = (msg, error=false) => { const el=$("#global-message"); el.textContent=msg; el.classList.remove("hidden","notice-error","notice-success"); el.classList.add(error?"notice-error":"notice-success"); setTimeout(()=>el.classList.add("hidden"),6500); };
+  const initials = (name) => String(name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+  const labelStatus = s => ({received:"Recibida",under_review:"En revisión",approved:"Aprobada",rejected:"Rechazada",account_created:"Cuenta creada",active:"Activa",suspended:"Suspendida",published:"Publicado",draft:"Borrador"}[s]||s||"—");
+  const courseName = id => state.courses.find(c=>c.id===id)?.name || "Curso";
+  async function callAdmin(action, payload={}) {
+    const {data,error}=await supa().functions.invoke("manage-accounts",{body:{action,...payload}});
+    if(error) throw new Error(error.message||"No se pudo completar la operación.");
+    if(data?.error) throw new Error(data.error);
+    return data;
+  }
+  async function start() {
+    await window.VPS_SUPABASE_READY;
+    const {data:{session}}=await supa().auth.getSession();
+    if(!session){showLogin();return;}
+    await verifyAndLoad();
+  }
+  function showLogin(){ $("#login-screen").classList.remove("hidden"); $("#admin-app").classList.add("hidden"); }
+  function showApp(){ $("#login-screen").classList.add("hidden"); $("#admin-app").classList.remove("hidden"); }
+  async function verifyAndLoad(){
+    const {data:{user},error}=await supa().auth.getUser();
+    if(error||!user){showLogin();return;}
+    const {data:profile,error:profileError}=await supa().from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if(profileError||!profile||profile.role!=="direccion"||profile.direction_title!=="director_general"||profile.account_status!=="active"){
+      await supa().auth.signOut(); showLogin(); $("#login-message").textContent="Esta cuenta no tiene permisos de Director General."; return;
+    }
+    state.user=user;state.profile=profile;showApp();await loadAll();
+  }
+  async function loadAll(){
+    const [courses,students,staff,requests,enrollments]=await Promise.all([
+      supa().from("courses").select("*").order("name"),
+      supa().from("profiles").select("*").eq("role","estudiante").order("full_name"),
+      supa().from("profiles").select("*").in("role",["profesor","direccion"]).order("full_name"),
+      supa().from("registration_submissions").select("*, courses(name,slug)").order("submitted_at",{ascending:false}),
+      supa().from("enrollments").select("id,course_id,student_id,status")
+    ]);
+    for(const [name,res] of Object.entries({courses,students,staff,requests,enrollments})) if(res.error) throw new Error(name+": "+res.error.message);
+    Object.assign(state,{courses:courses.data||[],students:students.data||[],staff:staff.data||[],requests:requests.data||[],enrollments:enrollments.data||[]});
+    renderOverview();renderRequests();renderStudents();renderStaff();populateCourseFilters();
+  }
+  function renderOverview(){
+    $("#stat-students").textContent=state.students.length;
+    $("#stat-teachers").textContent=state.staff.filter(x=>x.role==="profesor").length;
+    $("#stat-pending").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
+    $("#stat-enrollments").textContent=state.enrollments.filter(x=>x.status==="active").length;
+    $("#pending-count").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
+    $("#course-cards").innerHTML=state.courses.map(c=>`<article class="course-card"><div class="course-symbol">${c.language==="he"?"א":"Α"}</div><div><h3>${esc(c.name)}</h3><p>${state.enrollments.filter(e=>e.course_id===c.id&&e.status==="active").length} matrículas activas</p></div><span class="status-pill">${esc(labelStatus(c.status))}</span></article>`).join("")||'<div class="empty-state">No hay cursos configurados.</div>';
+  }
+  function renderRequests(){
+    const q=($("#request-search")?.value||"").toLowerCase(),filter=$("#request-filter")?.value||"all";
+    const rows=state.requests.filter(r=>{
+      const d=r.submitted_data||{},name=[d.full_name,d.last_name].join(" ");
+      return (filter==="all"||r.status===filter)&&(!q||name.toLowerCase().includes(q)||r.email.toLowerCase().includes(q));
+    });
+    $("#requests-list").innerHTML=rows.map(r=>{
+      const d=r.submitted_data||{},name=[d.full_name,d.last_name].filter(Boolean).join(" ")||r.email;
+      return `<article class="request-card"><div class="person-avatar">${esc(initials(name))}</div><div class="person-main"><strong>${esc(name)}</strong><small>${esc(r.email)} · ${esc(r.courses?.name||courseName(r.course_id))} · ${new Date(r.submitted_at).toLocaleDateString("es-ES")}</small></div><span class="meta-tag">${esc(labelStatus(r.status))}</span><div class="request-actions"><button class="small-btn" data-request="${r.id}">Ver solicitud</button>${["received","under_review"].includes(r.status)?`<button class="small-btn primary-mini" data-approve="${r.id}">Aprobar y crear cuenta</button>`: ""}</div></article>`;
+    }).join("")||'<div class="empty-state">No hay solicitudes para mostrar.</div>';
+    $("#pending-count").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
+    $("#stat-pending").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
+  }
+  function renderStudents(){
+    const q=($("#student-search")?.value||"").toLowerCase(),course=$("#student-course-filter")?.value||"all",status=$("#student-status-filter")?.value||"all";
+    const rows=state.students.filter(s=>{
+      const enrolled=state.enrollments.filter(e=>e.student_id===s.id);
+      return (!q||s.full_name.toLowerCase().includes(q)||s.email.toLowerCase().includes(q))&&(status==="all"||s.account_status===status)&&(course==="all"||enrolled.some(e=>e.course_id===course));
+    });
+    $("#students-list").innerHTML=rows.length?`<table class="data-table"><thead><tr><th>ESTUDIANTE</th><th>CONTACTO</th><th>CURSOS</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map(s=>{const es=state.enrollments.filter(e=>e.student_id===s.id);return `<tr><td><strong>${esc(s.full_name)}</strong><small>${esc(s.email)}</small></td><td>${esc(s.phone||"—")}<small>${esc(s.address||"")}</small></td><td>${es.map(e=>esc(courseName(e.course_id))).join("<br>")||"—"}</td><td><span class="meta-tag">${esc(labelStatus(s.account_status))}</span></td><td><button class="small-btn" data-edit-student="${s.id}">Editar</button></td></tr>`}).join("")}</tbody></table>`:'<div class="empty-state">No hay estudiantes que coincidan con la búsqueda.</div>';
+  }
+  function renderStaff(){
+    $("#staff-list").innerHTML=state.staff.map(s=>`<article class="staff-card"><div class="person-avatar">${esc(initials(s.full_name))}</div><div class="person-main"><strong>${esc(s.full_name)}</strong><small>${esc(s.email)}</small></div><span class="meta-tag">${s.role==="profesor"?"Profesor":s.direction_title==="director_academico"?"Director Académico":s.direction_title==="asesor_metodologico"?"Asesor Metodológico":"Dirección"}</span><span class="meta-tag">${esc(labelStatus(s.account_status))}</span></article>`).join("")||'<div class="empty-state">Aún no hay profesores ni otros cargos de Dirección.</div>';
+  }
+  function populateCourseFilters(){
+    const opts=state.courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    $("#student-course-filter").innerHTML='<option value="all">Todos los cursos</option>'+opts;
+    $("#staff-course-options").innerHTML=state.courses.map(c=>`<label class="check-option"><input type="checkbox" value="${c.id}"> ${esc(c.name)}</label>`).join("");
+  }
+  function openView(view){
+    document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+    $("#view-"+view).classList.remove("hidden");
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+    $("#page-title").textContent=({overview:"Resumen institucional",requests:"Inscripciones",students:"Estudiantes",staff:"Equipo y Dirección"})[view];
+  }
+  function openRequest(id){
+    const r=state.requests.find(x=>x.id===id);if(!r)return;state.currentRequest=r;
+    const d=r.submitted_data||{};$("#detail-title").textContent=[d.full_name,d.last_name].filter(Boolean).join(" ")||r.email;
+    const labels={full_name:"Nombre",last_name:"Apellidos",email:"Correo",phone:"Teléfono",address:"Dirección",role_description:"Rol",prior_study:"Estudios previos",prior_study_ministry:"Institución anterior",denomination:"Denominación",church:"Iglesia",pastor:"Pastor",discovery:"Cómo conoció el curso",motivation:"Motivación",commitment:"Compromiso"};
+    $("#detail-content").innerHTML=Object.entries(d).map(([k,v])=>`<div class="detail-field ${["address","motivation"].includes(k)?"wide":""}"><small>${esc(labels[k]||k)}</small><strong>${esc(Array.isArray(v)?v.join(", "):v||"—")}</strong></div>`).join("")+`<div class="detail-field"><small>Curso</small><strong>${esc(r.courses?.name||courseName(r.course_id))}</strong></div><div class="detail-field"><small>Estado</small><strong>${esc(labelStatus(r.status))}</strong></div>`;
+    $("#detail-actions").innerHTML=["received","under_review"].includes(r.status)?`<button class="small-btn danger" id="reject-request">Rechazar</button><button class="small-btn" id="review-request">Marcar en revisión</button><button class="primary" id="approve-request">Aprobar y crear cuenta</button>`:"";
+    $("#detail-dialog").showModal();
+    $("#reject-request")?.addEventListener("click",()=>setRequestStatus(id,"rejected"));
+    $("#review-request")?.addEventListener("click",()=>setRequestStatus(id,"under_review"));
+    $("#approve-request")?.addEventListener("click",()=>approveRequest(id));
+  }
+  async function setRequestStatus(id,status){try{await callAdmin("set_registration_status",{submission_id:id,status});$("#detail-dialog").close();notify("Estado de la solicitud actualizado.");await loadAll()}catch(e){notify(e.message,true)}}
+  async function approveRequest(id){
+    if(!confirm("¿Aprobar esta solicitud, crear el expediente y activar la matrícula?"))return;
+    try{const result=await callAdmin("approve_registration",{submission_id:id,redirect_to:location.origin+location.pathname.replace("admin.html","")});$("#detail-dialog").close();if(result.activation_link){$("#access-link").value=result.activation_link;$("#access-dialog").showModal()}else notify("Expediente y matrícula creados. No se generó un enlace nuevo.");await loadAll()}catch(e){notify(e.message,true)}
+  }
+  function editStudent(id){const s=state.students.find(x=>x.id===id);if(!s)return;$("#edit-id").value=s.id;$("#edit-name").value=s.full_name||"";$("#edit-email").value=s.email||"";$("#edit-phone").value=s.phone||"";$("#edit-address").value=s.address||"";$("#edit-status").value=s.account_status||"active";$("#edit-dialog").showModal()}
+  async function saveStudent(e){e.preventDefault();const id=$("#edit-id").value;try{await callAdmin("update_student",{student_id:id,full_name:$("#edit-name").value.trim(),email:$("#edit-email").value.trim(),phone:$("#edit-phone").value.trim(),address:$("#edit-address").value.trim(),account_status:$("#edit-status").value});$("#edit-dialog").close();notify("Expediente actualizado.");await loadAll()}catch(err){$("#edit-message").textContent=err.message}}
+  async function createStaff(e){e.preventDefault();const role=$("#staff-role").value;const courses=[...document.querySelectorAll("#staff-course-options input:checked")].map(x=>x.value);$("#staff-message").textContent="Creando cuenta…";
+    try{const result=await callAdmin("create_staff_account",{full_name:$("#staff-name").value.trim(),email:$("#staff-email").value.trim(),role,direction_title:role==="direccion"?$("#staff-direction").value:null,course_ids:role==="profesor"?courses:[],redirect_to:location.origin+location.pathname.replace("admin.html","")});$("#staff-dialog").close();if(result.activation_link){$("#access-link").value=result.activation_link;$("#access-dialog").showModal()}else notify("Cuenta creada. Revisa el registro de invitaciones.");$("#staff-form").reset();await loadAll()}catch(err){$("#staff-message").textContent=err.message}
+  }
+  $("#login-form").addEventListener("submit",async e=>{e.preventDefault();$("#login-message").textContent="Verificando acceso…";const {error}=await supa().auth.signInWithPassword({email:$("#login-email").value.trim(),password:$("#login-password").value});if(error){$("#login-message").textContent="No se pudo iniciar sesión. Comprueba tus datos.";return}try{await verifyAndLoad()}catch(err){$("#login-message").textContent=err.message}});
+  $("#logout-button").addEventListener("click",async()=>{await supa().auth.signOut();showLogin()});
+  $("#refresh-button").addEventListener("click",()=>loadAll().then(()=>notify("Datos actualizados.")).catch(e=>notify(e.message,true)));
+  $("#main-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)openView(b.dataset.view)});
+  $("#requests-list").addEventListener("click",e=>{const v=e.target.closest("[data-request]"),a=e.target.closest("[data-approve]");if(v)openRequest(v.dataset.request);if(a)approveRequest(a.dataset.approve)});
+  $("#students-list").addEventListener("click",e=>{const b=e.target.closest("[data-edit-student]");if(b)editStudent(b.dataset.editStudent)});
+  $("#request-search").addEventListener("input",renderRequests);$("#request-filter").addEventListener("change",renderRequests);
+  $("#student-search").addEventListener("input",renderStudents);$("#student-course-filter").addEventListener("change",renderStudents);$("#student-status-filter").addEventListener("change",renderStudents);
+  $("#edit-form").addEventListener("submit",saveStudent);$("#staff-form").addEventListener("submit",createStaff);
+  $("#open-create-staff").addEventListener("click",()=>{$("#staff-message").textContent="";$("#staff-dialog").showModal()});
+  $("#staff-role").addEventListener("change",()=>{const dir=$("#staff-role").value==="direccion";$("#direction-field").classList.toggle("hidden",!dir);$("#course-fields").classList.toggle("hidden",dir)});
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
+  $("#copy-access").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#access-link").value);$("#copy-access").textContent="Copiado";setTimeout(()=>$("#copy-access").textContent="Copiar",1800)}catch(e){$("#access-link").select();document.execCommand("copy")}});
+  start().catch(e=>{console.error(e);showLogin();$("#login-message").textContent="No se pudo conectar con la plataforma. "+e.message});
+})();
