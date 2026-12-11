@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b35">
+  <title>Administración | Vivos para Servir</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div id="login-screen" class="login-shell">
+    <section class="login-card">
+      <div class="brand-mark">VS</div>
+      <p class="eyebrow">MINISTERIO · VIVOS PARA SERVIR</p>
+      <h1>Centro de administración</h1>
+      <p class="muted">Acceso exclusivo para la Dirección General.</p>
+      <form id="login-form">
+        <label>Correo electrónico<input id="login-email" type="email" autocomplete="username" value="" required></label>
+        <label>Contraseña<input id="login-password" type="password" autocomplete="current-password" required></label>
+        <button class="primary full" type="submit">Entrar al panel <span>→</span></button>
+        <p id="login-message" class="form-message" role="status"></p>
+      </form>
+      <div class="login-foot">Griego Koiné · Hebreo Bíblico · Plataforma académica</div>
+    </section>
+  </div>
+
+  <div id="admin-app" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><div class="brand-mark small">VS</div><div><strong>Vivos para Servir</strong><small>Administración central</small></div></div>
+      <div class="side-label">PLATAFORMA</div>
+      <nav id="main-nav">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Resumen</button>
+        <button class="nav-item" data-view="requests"><span>▤</span> Inscripciones <b id="pending-count" class="nav-count">0</b></button>
+        <button class="nav-item" data-view="students"><span>♙</span> Estudiantes</button>
+        <button class="nav-item" data-view="staff"><span>♧</span> Equipo y Dirección</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-chip"><div class="avatar">RY</div><div><strong>Rolando Y. Desdín</strong><small>Director General</small></div></div>
+        <button id="logout-button" class="logout">↗ Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div><p class="eyebrow">DIRECCIÓN GENERAL</p><h1 id="page-title">Resumen institucional</h1></div>
+        <div class="top-actions"><span class="live-dot"></span><span>Conectado a Supabase</span><button id="refresh-button" class="icon-button" title="Actualizar">↻</button></div>
+      </header>
+      <div id="global-message" class="global-message hidden" role="status"></div>
+      <section id="view-overview" class="view">
+        <div class="welcome-banner"><div><p class="eyebrow light">CENTRO DE CONTROL</p><h2>Bienvenido, Rolando.</h2><p>Desde aquí puedes supervisar los cursos y administrar la comunidad académica.</p></div><div class="banner-symbol">V<span>+</span>S</div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-icon blue">♙</span><p>Estudiantes</p><strong id="stat-students">—</strong><small>Expedientes registrados</small></article>
+          <article class="stat-card"><span class="stat-icon violet">♧</span><p>Profesores</p><strong id="stat-teachers">—</strong><small>Equipo docente</small></article>
+          <article class="stat-card"><span class="stat-icon amber">▤</span><p>Solicitudes pendientes</p><strong id="stat-pending">—</strong><small>Requieren revisión</small></article>
+          <article class="stat-card"><span class="stat-icon green">▣</span><p>Matrículas activas</p><strong id="stat-enrollments">—</strong><small>En ambos cursos</small></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">FORMACIÓN BÍBLICA</p><h2>Cursos de la plataforma</h2></div></div>
+        <div id="course-cards" class="course-grid"><div class="empty-state">Cargando cursos…</div></div>
+        <div class="notice-card"><div class="notice-icon">✦</div><div><strong>Una sola comunidad académica</strong><p>Los expedientes, matrículas y roles se administran desde esta consola y se comparten entre Griego Koiné y Hebreo Bíblico.</p></div></div>
+      </section>
+
+      <section id="view-requests" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">ADMISIÓN</p><h2>Solicitudes de inscripción</h2><p class="muted">Revisa las solicitudes recibidas y crea el expediente del estudiante al aprobarlas.</p></div></div>
+        <div class="toolbar"><div class="search-wrap">⌕ <input id="request-search" placeholder="Buscar por nombre o correo"></div><select id="request-filter"><option value="all">Todos los estados</option><option value="received">Recibidas</option><option value="under_review">En revisión</option><option value="account_created">Cuenta creada</option><option value="rejected">Rechazadas</option></select></div>
+        <div id="requests-list" class="data-list"><div class="empty-state">Cargando solicitudes…</div></div>
+      </section>
+
+      <section id="view-students" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">EXPEDIENTES</p><h2>Estudiantes</h2><p class="muted">Consulta y actualiza los datos de las cuentas inscritas.</p></div></div>
+        <div class="toolbar"><div class="search-wrap">⌕ <input id="student-search" placeholder="Nombre o correo"></div><select id="student-course-filter"><option value="all">Todos los cursos</option></select><select id="student-status-filter"><option value="all">Todos</option><option value="active">Activos</option><option value="suspended">Suspendidos</option></select></div>
+        <div id="students-list" class="table-wrap"><div class="empty-state">Cargando estudiantes…</div></div>
+      </section>
+
+      <section id="view-staff" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">PERSONAL INSTITUCIONAL</p><h2>Equipo y Dirección</h2><p class="muted">Crea cuentas de profesores y asigna cargos de Dirección.</p></div><button id="open-create-staff" class="primary">＋ Crear cuenta</button></div>
+        <div class="role-explainer">
+          <div><span class="role-dot director"></span><strong>Dirección</strong><p>Director Académico y Asesor Metodológico.</p></div>
+          <div><span class="role-dot teacher"></span><strong>Profesorado</strong><p>Acceso a los cursos que le asignes.</p></div>
+        </div>
+        <div id="staff-list" class="data-list"><div class="empty-state">Cargando equipo…</div></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="staff-dialog" class="modal">
+    <form id="staff-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">NUEVA CUENTA</p><h2>Incorporar al equipo</h2></div><button type="button" class="close-modal" data-close="staff-dialog">×</button></div>
+      <label>Nombre completo<input id="staff-name" required placeholder="Nombre y apellidos"></label>
+      <label>Correo electrónico<input id="staff-email" type="email" required placeholder="correo@ejemplo.com"></label>
+      <label>Tipo de cuenta<select id="staff-role"><option value="profesor">Profesor</option><option value="direccion">Dirección</option></select></label>
+      <label id="direction-field" class="hidden">Cargo<select id="staff-direction"><option value="director_academico">Director Académico</option><option value="asesor_metodologico">Asesor Metodológico</option></select></label>
+      <fieldset id="course-fields"><legend>Asignar cursos al profesor</legend><div id="staff-course-options" class="check-grid"></div></fieldset>
+      <p id="staff-message" class="form-message"></p>
+      <button class="primary full" type="submit">Crear cuenta y generar acceso</button>
+    </form>
+  </dialog>
+
+  <dialog id="edit-dialog" class="modal">
+    <form id="edit-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2>Editar estudiante</h2></div><button type="button" class="close-modal" data-close="edit-dialog">×</button></div>
+      <input id="edit-id" type="hidden">
+      <label>Nombre completo<input id="edit-name" required></label>
+      <label>Correo electrónico<input id="edit-email" type="email" required></label>
+      <label>Teléfono<input id="edit-phone"></label>
+      <label>Dirección<textarea id="edit-address" rows="3"></textarea></label>
+      <label>Estado de la cuenta<select id="edit-status"><option value="active">Activa</option><option value="suspended">Suspendida</option></select></label>
+      <p id="edit-message" class="form-message"></p>
+      <button class="primary full" type="submit">Guardar cambios</button>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="modal wide">
+    <div class="modal-head"><div><p class="eyebrow">DETALLE DE SOLICITUD</p><h2 id="detail-title">Solicitud</h2></div><button type="button" class="close-modal" data-close="detail-dialog">×</button></div>
+    <div id="detail-content" class="detail-content"></div>
+    <div id="detail-actions" class="modal-actions"></div>
+  </dialog>
+
+  <dialog id="access-dialog" class="modal">
+    <div class="modal-head"><div><p class="eyebrow">ACCESO GENERADO</p><h2>Cuenta preparada</h2></div><button type="button" class="close-modal" data-close="access-dialog">×</button></div>
+    <p class="muted">Copia este enlace seguro y envíaselo a la persona. Podrá establecer su propia contraseña.</p>
+    <div class="copy-field"><input id="access-link" readonly><button id="copy-access" class="secondary">Copiar</button></div>
+    <p class="security-note">El enlace es personal y no debe publicarse. Si no se muestra, revisa la configuración del correo saliente de Supabase.</p>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="supabase-client.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
