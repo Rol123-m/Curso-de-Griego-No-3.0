@@ -1,0 +1,48 @@
+(() => {
+'use strict';
+const COURSE='41fd36e7-54c9-45b4-b75c-764199fc309c';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+class GreekPortal {
+ constructor(app){this.app=app;this.tab='inicio';this.d={lessons:[],progress:[],exams:[],grades:[],announcements:[],topics:[]};}
+ async db(){return (await window.VPS_SUPABASE_READY).client}
+ uid(){return this.app.usuarioActual.supabaseUserId||this.app.usuarioActual.id}
+ async init(){
+  const db=await this.db(),uid=this.uid();
+  const queries=[
+   db.from('lessons').select('id,title,description,content,sort_order,estimated_minutes').eq('course_id',COURSE).eq('is_published',true).order('sort_order'),
+   db.from('lesson_progress').select('id,lesson_id,status,percent_complete').eq('course_id',COURSE).eq('student_id',uid),
+   db.from('exams').select('id,title,description,allow_retake,time_limit_minutes').eq('course_id',COURSE).eq('is_published',true).order('sort_order'),
+   db.from('grades').select('id,title,points,points_possible,feedback,graded_at').eq('course_id',COURSE).eq('student_id',uid).order('graded_at',{ascending:false}),
+   db.from('announcements').select('id,title,body,published_at,is_pinned').eq('course_id',COURSE).order('published_at',{ascending:false}),
+   db.from('forum_topics').select('id,title,status,created_at,profiles:author_id(full_name)').eq('course_id',COURSE).order('updated_at',{ascending:false})
+  ];
+  const res=await Promise.all(queries),keys=['lessons','progress','exams','grades','announcements','topics'];
+  res.forEach((r,i)=>{if(r.error)throw Error(keys[i]+': '+r.error.message);this.d[keys[i]]=r.data||[];});this.render();
+ }
+ completed(id){return this.d.progress.some(p=>p.lesson_id===id&&p.status==='completed')}
+ percent(){return this.d.lessons.length?Math.round(this.d.progress.filter(p=>p.status==='completed').length/this.d.lessons.length*100):0}
+ row(l){const done=this.completed(l.id);return '<article class="gp-row"><span class="gp-num">'+String(l.sort_order).padStart(2,'0')+'</span><div class="gp-rowtext"><b>'+esc(l.title)+'</b><small>'+esc(l.description||'Unidad de aprendizaje')+'</small></div><span class="gp-state '+(done?'done':'')+'">'+(done?'Completada':'Pendiente')+'</span><button data-open="'+l.id+'">Abrir</button><button data-done="'+l.id+'" '+(done?'disabled':'')+'>Completar</button></article>'}
+ render(){
+  const d=this.d,u=this.app.usuarioActual,teacher=!!u.esProfesor,p=this.percent(),done=d.progress.filter(x=>x.status==='completed').length;
+  const tabs=[['inicio','Resumen'],['contenido','Contenido'],['evaluaciones','Evaluaciones'],['calificaciones','Calificaciones'],['avisos','Avisos'],['foro','Foro'],['progreso','Mi progreso']];
+  if(teacher)tabs.push(['seguimiento','Seguimiento']);
+  const names={inicio:'Tu espacio de aprendizaje',contenido:'Contenido del curso',evaluaciones:'Evaluaciones',calificaciones:'Calificaciones',avisos:'Comunicados',foro:'Foro académico',progreso:'Seguimiento de aprendizaje',seguimiento:'Seguimiento de estudiantes'};
+  let body='';
+  if(this.tab==='inicio')body='<section class="gp-hero"><small>AULA VIRTUAL · GRIEGO KOINÉ</small><h2>Aprender griego, paso a paso.</h2><p>Accede a tus lecciones y sigue tu avance académico.</p><button data-tab="contenido">Continuar aprendiendo →</button></section><div class="gp-stats"><article><small>PROGRESO</small><b>'+p+'%</b></article><article><small>LECCIONES COMPLETADAS</small><b>'+done+'/'+d.lessons.length+'</b></article><article><small>EVALUACIONES</small><b>'+d.exams.length+'</b></article><article><small>CALIFICACIONES</small><b>'+d.grades.length+'</b></article></div><section class="gp-card"><h3>Próximas lecciones</h3>'+d.lessons.slice(0,5).map(l=>this.row(l)).join('')+'</section><section class="gp-card"><h3>Últimos avisos</h3>'+d.announcements.slice(0,3).map(a=>'<article class="gp-notice"><b>'+esc(a.title)+'</b><p>'+esc(a.body)+'</p></article>').join('')+'</section>';
+  if(this.tab==='contenido'||this.tab==='progreso')body='<section class="gp-card"><h3>Plan de estudios · '+d.lessons.length+' unidades</h3><div class="gp-progress"><i style="width:'+p+'%"></i></div><p>'+done+' de '+d.lessons.length+' lecciones completadas.</p>'+d.lessons.map(l=>this.row(l)).join('')+'</section>';
+  if(this.tab==='evaluaciones')body='<section class="gp-card"><h3>Evaluaciones publicadas</h3>'+(d.exams.map(e=>'<article class="gp-notice"><b>'+esc(e.title)+'</b><p>'+esc(e.description)+'</p><small>'+(e.time_limit_minutes?e.time_limit_minutes+' minutos':'Sin límite')+' · '+(e.allow_retake?'Reintentos permitidos':'Un solo intento')+'</small></article>').join('')||'<p>Aún no hay evaluaciones publicadas.</p>')+'</section>';
+  if(this.tab==='calificaciones')body='<section class="gp-card"><h3>Resultados académicos</h3>'+(d.grades.map(g=>'<article class="gp-notice"><b>'+esc(g.title)+'</b><strong>'+g.points+'/'+g.points_possible+'</strong><p>'+esc(g.feedback||'')+'</p></article>').join('')||'<p>Las calificaciones aparecerán aquí cuando el profesor las publique.</p>')+'</section>';
+  if(this.tab==='avisos')body=d.announcements.map(a=>'<section class="gp-card gp-notice"><h3>'+esc(a.title)+'</h3><p>'+esc(a.body)+'</p></section>').join('')||'<section class="gp-card">No hay comunicados publicados.</section>';
+  if(this.tab==='foro')body='<section class="gp-card"><h3>Conversaciones académicas</h3><form id="gp-topic"><input name="title" placeholder="Título de la conversación" required maxlength="180"><button>Crear tema</button></form>'+d.topics.map(t=>'<article class="gp-notice"><b>'+esc(t.title)+'</b><small>'+esc(t.profiles?.full_name||'Participante')+' · '+esc(t.status)+'</small></article>').join('')+'</section>';
+  if(this.tab==='seguimiento')body='<section class="gp-card"><h3>Seguimiento de estudiantes</h3><div id="gp-roster">Cargando…</div></section>';
+  document.querySelector('#app-container').innerHTML='<div class="gp-shell"><aside class="gp-side"><div class="gp-brand"><b>λόγος</b><span>Griego Koiné<small>Campus académico</small></span></div><div class="gp-user"><b>'+esc(u.nombre)+'</b><small>'+(teacher?'Equipo docente':'Estudiante')+'</small></div><nav>'+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(this.tab===t[0]?'active':'')+'">'+t[1]+'</button>').join('')+'</nav><button class="gp-out" data-action="logout">Cerrar sesión</button><small class="gp-foot">STBCOr · Vivos para Servir</small></aside><main class="gp-main"><header><div><small>PLATAFORMA EDUCATIVA · 2027</small><h1>'+names[this.tab]+'</h1></div><span>● Conectado</span></header>'+body+'</main></div>';
+  if(this.tab==='seguimiento')this.roster();
+ }
+ async open(id){const l=this.d.lessons.find(x=>x.id===id),db=await this.db(),old=this.d.progress.find(x=>x.lesson_id===id),payload={lesson_id:id,course_id:COURSE,student_id:this.uid(),status:old?.status||'in_progress',percent_complete:old?.percent_complete||0,last_activity_at:new Date().toISOString(),first_opened_at:new Date().toISOString()};const r=old?await db.from('lesson_progress').update(payload).eq('id',old.id):await db.from('lesson_progress').insert(payload);if(r.error)throw r.error;location.href=l.content?.legacy_url||'semana.html?semana='+l.sort_order}
+ async complete(id){const db=await this.db(),old=this.d.progress.find(p=>p.lesson_id===id),payload={lesson_id:id,course_id:COURSE,student_id:this.uid(),status:'completed',percent_complete:100,completed_at:new Date().toISOString(),last_activity_at:new Date().toISOString(),first_opened_at:new Date().toISOString()};const r=old?await db.from('lesson_progress').update(payload).eq('id',old.id):await db.from('lesson_progress').insert(payload);if(r.error)throw r.error;await this.init()}
+ async roster(){const r=await(await this.db()).from('enrollments').select('student_id,profiles:student_id(full_name),lesson_progress(status)').eq('course_id',COURSE).eq('status','active'),el=document.querySelector('#gp-roster');if(r.error){el.textContent=r.error.message;return}el.innerHTML=(r.data||[]).map(x=>'<article class="gp-notice"><b>'+esc(x.profiles?.full_name||'Estudiante')+'</b><p>'+(x.lesson_progress||[]).filter(y=>y.status==='completed').length+'/'+this.d.lessons.length+' lecciones completadas</p></article>').join('')||'No hay matrículas activas.'}
+ async click(e){const t=e.target.closest('[data-tab]');if(t){this.tab=t.dataset.tab;this.render();return}const o=e.target.closest('[data-open]');if(o){try{await this.open(o.dataset.open)}catch(x){alert(x.message)}return}const c=e.target.closest('[data-done]');if(c){try{await this.complete(c.dataset.done)}catch(x){alert(x.message)}return}if(e.target.closest('[data-action="logout"]'))this.app.logout()}
+ async submit(e){if(e.target.id!=='gp-topic')return;e.preventDefault();const title=new FormData(e.target).get('title').trim(),r=await(await this.db()).from('forum_topics').insert({course_id:COURSE,author_id:this.uid(),title});if(r.error)alert(r.error.message);else{await this.init();this.tab='foro';this.render()}}
+}
+document.addEventListener('DOMContentLoaded',()=>{const attach=()=>{const app=window.app;if(!app||app.__gpPortalInstalled)return;app.__gpPortalInstalled=true;const old=app.mostrarDashboard.bind(app);app.mostrarDashboard=function(){if(!this.usuarioActual?.supabaseUserId)return old();this.__gpPortal=new GreekPortal(this);this.__gpPortal.init().catch(e=>{console.error(e);document.querySelector('#app-container').innerHTML='<section class="gp-card"><h2>No se pudo cargar el aula</h2><p>'+esc(e.message)+'</p></section>'})};document.addEventListener('click',e=>app.__gpPortal?.click(e));document.addEventListener('submit',e=>app.__gpPortal?.submit(e))};attach();setTimeout(attach,0)});
+})();
