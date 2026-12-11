@@ -121,7 +121,7 @@
     document.querySelectorAll("[data-question-close]").forEach(b=>b.addEventListener("click",()=>$("#question-dialog").close()));
     document.querySelectorAll("[data-exam-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.examTab)));
     $("#exam-time").addEventListener("change",()=>$("#exam-custom-time-wrap").classList.toggle("hidden",$("#exam-time").value!=="custom"));
-    $("#exam-add-question").addEventListener("click",()=>questionDialog());
+    $("#exam-add-question").addEventListener("click",()=>{if(!st.active){saveExam().then(()=>{if(st.active)questionDialog();}).catch(fail);}else questionDialog();});
     $("#exam-question-list").addEventListener("click",e=>{const edit=e.target.closest("[data-q-edit]"),del=e.target.closest("[data-q-del]"),up=e.target.closest("[data-q-up]"),down=e.target.closest("[data-q-down]");if(edit)questionDialog(edit.dataset.qEdit);if(del)deleteQuestion(del.dataset.qDel).catch(fail);if(up)moveQuestion(up.dataset.qUp,-1).catch(fail);if(down)moveQuestion(down.dataset.qDown,1).catch(fail);});
     $("#question-form").addEventListener("submit",saveQuestion);
     $("#exam-save").addEventListener("click",saveExam);
