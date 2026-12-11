@@ -32,7 +32,7 @@
     state.user=user;state.profile=profile;showApp();await loadAll();
   }
   async function loadAll(){
-    const [courses,students,staff,requests,enrollments]=await Promise.all([
+    const [courses,students,staff,requests,enrollments,courseTeachers]=await Promise.all([
       supa().from("courses").select("*").order("name"),
       supa().from("profiles").select("*").eq("role","estudiante").order("full_name"),
       supa().from("profiles").select("*").in("role",["profesor","direccion"]).order("full_name"),
