@@ -174,6 +174,14 @@ class CursoGriegoApp {
     constructor() {
         this.usuarioActual = null;
         this.grupoSeleccionado = null;
+        this.recuperacionActiva = false;
+        // Escuchar el evento antes de que la vista de acceso pueda reemplazar la pantalla.
+        this.authSubscription = window.vpsSupabase?.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY' && session) {
+                this.recuperacionActiva = true;
+                this.mostrarFormularioNuevaContrasena();
+            }
+        });
         this.inicializar();
     }
 
@@ -198,7 +206,88 @@ class CursoGriegoApp {
                 }
             }
         } catch(e) { console.warn('Sesión pendiente de iniciar:',e.message); }
-        this.mostrarSeleccionGrupo();
+        // Respaldo para enlaces de recuperación que llegan con type=recovery en el fragmento.
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        if (hashParams.get('type') === 'recovery') {
+            const { data:{session} } = await (await window.VPS_SUPABASE_READY).client.auth.getSession();
+            if (session) {
+                this.recuperacionActiva = true;
+                this.mostrarFormularioNuevaContrasena();
+                return;
+            }
+        }
+        if (!this.recuperacionActiva) this.mostrarSeleccionGrupo();
+    }
+
+    mostrarFormularioNuevaContrasena() {
+        const container = document.getElementById('app-container');
+        if (!container) return;
+        container.innerHTML = `
+          <div class="login-container fade-in">
+            <div class="login-header">
+              <img src="mas logos.jpeg" alt="Ministerio Vivos para Servir" class="logo-main">
+              <h1>Crear nueva contraseña</h1>
+              <p class="text-muted">El enlace fue validado. Establece una contraseña nueva para tu cuenta.</p>
+            </div>
+            <form id="vps-recovery-form" class="vps-login-form">
+              <div class="form-group"><label for="vps-new-password">Nueva contraseña</label><input id="vps-new-password" type="password" class="form-control" autocomplete="new-password" minlength="10" required></div>
+              <div class="form-group"><label for="vps-confirm-password">Confirmar contraseña</label><input id="vps-confirm-password" type="password" class="form-control" autocomplete="new-password" minlength="10" required></div>
+              <button type="submit" class="btn btn-block">Guardar nueva contraseña</button>
+              <p class="text-muted" style="margin-top:14px">Usa al menos 10 caracteres. No reutilices una contraseña anterior.</p>
+            </form>
+            <div id="recoveryMessage" class="alert mt-20 d-none" role="status"></div>
+          </div>`;
+        document.getElementById('vps-recovery-form').addEventListener('submit', e => {
+            e.preventDefault();
+            this.guardarNuevaContrasena();
+        });
+    }
+
+    async guardarNuevaContrasena() {
+        const password = document.getElementById('vps-new-password')?.value || '';
+        const confirmation = document.getElementById('vps-confirm-password')?.value || '';
+        const message = document.getElementById('recoveryMessage');
+        const button = document.querySelector('#vps-recovery-form button');
+        const show = (text, success=false) => {
+            message.textContent = text;
+            message.className = 'alert mt-20 ' + (success ? 'alert-success' : 'alert-danger');
+        };
+        if (password.length < 10) return show('La contraseña debe tener al menos 10 caracteres.');
+        if (password !== confirmation) return show('Las contraseñas no coinciden.');
+        if (button) { button.disabled = true; button.textContent = 'Guardando…'; }
+        try {
+            const { client } = await window.VPS_SUPABASE_READY;
+            const { error } = await client.auth.updateUser({ password });
+            if (error) throw error;
+            show('Contraseña actualizada correctamente. Ya puedes entrar con tu nueva contraseña.', true);
+            const form = document.getElementById('vps-recovery-form');
+            form.innerHTML = '<a class="btn btn-block" href="./">Ir al acceso de la plataforma</a>';
+            this.recuperacionActiva = false;
+        } catch (error) {
+            show(error.message || 'No se pudo actualizar la contraseña. Solicita un enlace nuevo e inténtalo otra vez.');
+            if (button) { button.disabled = false; button.textContent = 'Guardar nueva contraseña'; }
+        }
+    }
+
+    async solicitarRecuperacion() {
+        const email = document.getElementById('vps-email')?.value.trim();
+        if (!email) return this.mostrarError('Escribe primero tu correo electrónico para enviarte el enlace.');
+        const button = document.getElementById('vps-recovery-request');
+        if (button) { button.disabled = true; button.textContent = 'Enviando enlace…'; }
+        try {
+            const { client } = await window.VPS_SUPABASE_READY;
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+            if (error) throw error;
+            this.mostrarError('Si la cuenta existe, recibirás un enlace para crear una contraseña nueva. Revisa tu correo.');
+            const box = document.getElementById('loginError');
+            box?.classList.remove('alert-danger');
+            box?.classList.add('alert-success');
+        } catch (error) {
+            this.mostrarError(error.message || 'No se pudo enviar el enlace de recuperación.');
+        } finally {
+            if (button) { button.disabled = false; button.textContent = 'Olvidé mi contraseña'; }
+        }
     }
 
     mostrarSeleccionGrupo() {
@@ -214,6 +303,7 @@ class CursoGriegoApp {
               <div class="form-group"><label for="vps-email">Correo electrónico</label><input id="vps-email" type="email" class="form-control" autocomplete="username" required></div>
               <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
               <button type="submit" class="btn btn-block">Entrar a mi curso</button>
+              <button type="button" id="vps-recovery-request" class="btn btn-block" style="margin-top:10px;background:transparent;color:var(--primary);border:1px solid var(--primary)" onclick="window.cursoGriegoApp.solicitarRecuperacion()">Olvidé mi contraseña</button>
               <p class="text-muted" style="margin-top:14px">Tu cuenta determinará automáticamente tu matrícula y grupo.</p>
             </form>
             <div id="loginError" class="alert alert-danger mt-20 d-none"><span id="errorText"></span></div>
