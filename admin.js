@@ -59,7 +59,7 @@
     });
     $("#requests-list").innerHTML=rows.map(r=>{
       const d=r.submitted_data||{},name=[d.full_name,d.last_name].filter(Boolean).join(" ")||"Solicitud";
-      return `<article class="request-card"><div class="person-avatar">${esc(initials(name))}</div><div class="person-main"><strong>${esc(name)}</strong><small>${esc(r.email)} · ${esc(r.courses?.name||courseName(r.course_id))} · ${new Date(r.submitted_at).toLocaleDateString("es-ES")}</small></div><span class="meta-tag">${esc(labelStatus(r.status))}</span><div class="request-actions"><button class="small-btn" data-request="${r.id}">Ver solicitud</button>${["received","under_review"].includes(r.status)?`<button class="small-btn primary-mini" data-approve="${r.id}">Aprobar y crear cuenta</button>`: ""}</div></article>`;
+      return `<article class="request-card"><div class="person-avatar">${esc(initials(name))}</div><div class="person-main"><strong>${esc(name)}</strong><small>${esc(d.email||d.phone||"Sin correo")} · ${esc(r.courses?.name||courseName(r.course_id))} · ${new Date(r.submitted_at).toLocaleDateString("es-ES")}</small></div><span class="meta-tag">${esc(labelStatus(r.status))}</span><div class="request-actions"><button class="small-btn" data-request="${r.id}">Ver solicitud</button>${["received","under_review"].includes(r.status)?`<button class="small-btn primary-mini" data-approve="${r.id}">Aprobar y crear cuenta</button>`: ""}</div></article>`;
     }).join("")||'<div class="empty-state">No hay solicitudes para mostrar.</div>';
     $("#pending-count").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
     $("#stat-pending").textContent=state.requests.filter(x=>["received","under_review"].includes(x.status)).length;
