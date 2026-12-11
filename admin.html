@@ -89,6 +89,17 @@
         </div>
         <div id="staff-list" class="data-list"><div class="empty-state">Cargando equipo…</div></div>
       </section>
+
+      <section id="view-account" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">SEGURIDAD</p><h2>Mi cuenta de Dirección</h2><p class="muted">Actualiza tu contraseña desde una sesión autenticada.</p></div></div>
+        <div class="notice-card"><div class="notice-icon">♙</div><div><strong id="account-username">Cuenta de Director General</strong><p>El acceso al panel se realiza con nombre de usuario y contraseña.</p></div></div>
+        <form id="change-password-form" style="display:grid;gap:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;max-width:520px;margin-top:18px">
+          <label>Nueva contraseña<input id="new-admin-password" type="password" minlength="10" autocomplete="new-password" required></label>
+          <label>Confirmar contraseña<input id="confirm-admin-password" type="password" minlength="10" autocomplete="new-password" required></label>
+          <p id="password-change-message" class="form-message"></p>
+          <button class="primary" type="submit">Actualizar contraseña</button>
+        </form>
+      </section>
     </main>
   </div>
 
