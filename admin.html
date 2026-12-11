@@ -35,7 +35,9 @@
         <button class="nav-item active" data-view="overview"><span>◫</span> Resumen</button>
         <button class="nav-item" data-view="requests"><span>▤</span> Inscripciones <b id="pending-count" class="nav-count">0</b></button>
         <button class="nav-item" data-view="students"><span>♙</span> Estudiantes</button>
+        <button class="nav-item" data-view="courses"><span>▣</span> Cursos</button>
         <button class="nav-item" data-view="staff"><span>♧</span> Equipo y Dirección</button>
+        <button class="nav-item" data-view="account"><span>⚙</span> Mi cuenta</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="user-chip"><div class="avatar">RY</div><div><strong>Rolando Y. Desdín</strong><small>Director General</small></div></div>
@@ -74,6 +76,11 @@
         <div id="students-list" class="table-wrap"><div class="empty-state">Cargando estudiantes…</div></div>
       </section>
 
+      <section id="view-courses" class="view hidden">
+        <div class="section-heading"><div><p class="eyebrow">OFERTA ACADÉMICA</p><h2>Cursos conectados</h2><p class="muted">Cursos publicados en Supabase, matrículas activas y docentes asignados.</p></div></div>
+        <div id="courses-list" class="course-grid"><div class="empty-state">Cargando cursos…</div></div>
+      </section>
+
       <section id="view-staff" class="view hidden">
         <div class="section-heading"><div><p class="eyebrow">PERSONAL INSTITUCIONAL</p><h2>Equipo y Dirección</h2><p class="muted">Crea cuentas de profesores y asigna cargos de Dirección.</p></div><button id="open-create-staff" class="primary">＋ Crear cuenta</button></div>
         <div class="role-explainer">
@@ -89,7 +96,7 @@
     <form id="staff-form" method="dialog">
       <div class="modal-head"><div><p class="eyebrow">NUEVA CUENTA</p><h2>Incorporar al equipo</h2></div><button type="button" class="close-modal" data-close="staff-dialog">×</button></div>
       <label>Nombre completo<input id="staff-name" required placeholder="Nombre y apellidos"></label>
-      <label>Correo electrónico<input id="staff-email" type="email" required placeholder="correo@ejemplo.com"></label>
+      <label>Correo de contacto (opcional)<input id="staff-email" type="email" placeholder="correo@ejemplo.com"></label>
       <label>Tipo de cuenta<select id="staff-role"><option value="profesor">Profesor</option><option value="direccion">Dirección</option></select></label>
       <label id="direction-field" class="hidden">Cargo<select id="staff-direction"><option value="director_academico">Director Académico</option><option value="asesor_metodologico">Asesor Metodológico</option></select></label>
       <fieldset id="course-fields"><legend>Asignar cursos al profesor</legend><div id="staff-course-options" class="check-grid"></div></fieldset>
@@ -120,7 +127,7 @@
 
   <dialog id="access-dialog" class="modal">
     <div class="modal-head"><div><p class="eyebrow">ACCESO GENERADO</p><h2>Cuenta preparada</h2></div><button type="button" class="close-modal" data-close="access-dialog">×</button></div>
-    <p class="muted">Entrega estas credenciales al estudiante por el medio de contacto que tengas disponible. La contraseña inicial se muestra una sola vez.</p>
+    <p class="muted">Entrega estas credenciales al integrante por un canal privado. La contraseña inicial se muestra una sola vez.</p>
     <label>Nombre de usuario<div class="copy-field"><input id="access-username" readonly><button type="button" class="secondary" data-copy="access-username">Copiar</button></div></label>
     <label>Contraseña inicial<div class="copy-field"><input id="access-password" readonly><button type="button" class="secondary" data-copy="access-password">Copiar</button></div></label>
     <p class="security-note">El estudiante podrá cambiar la contraseña después de entrar. Si se pierde, Administración puede generar otra.</p>
