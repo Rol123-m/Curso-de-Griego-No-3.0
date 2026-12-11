@@ -152,7 +152,7 @@ const ESTUDIANTES_POR_GRUPO = {
     ALFA: [],
     BETA: [],
     GAMMA: []
-
+};
 
 // ID de profesores (IDs reservados: 100-199 para profesores)
 const PROFESORES = [
