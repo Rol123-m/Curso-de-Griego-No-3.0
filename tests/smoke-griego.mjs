@@ -21,7 +21,7 @@ assert.ok(portal.includes("teacherExamTools(){"), "La pestaña Evaluaciones debe
 assert.ok(portal.includes("teacherAnnouncementTool(){"), "La pestaña Avisos debe incluir la publicación de comunicados.");
 assert.ok(!portal.includes("t.push(['gestion'"), "No debe existir una pestaña general de gestión duplicada.");
 assert.ok(portal.indexOf("e.preventDefault();let db=await this.db()") > portal.indexOf("async submit(e){const form=e.target;"), "Los formularios deben cancelar la navegación antes de esperar a Supabase.");
-assert.ok(html.includes("student-portal.js?v=20261211-griego-tabs-1"), "El HTML debe cargar el portal actualizado.");
-assert.ok(html.includes("styles.css?v=20261211-griego-tabs-1"), "El HTML debe cargar los estilos actualizados.");
+assert.ok(html.includes("student-portal.js?v=20261211-griego-logo-modal-2"), "El HTML debe cargar el portal actualizado.");
+assert.ok(html.includes("styles.css?v=20261211-griego-logo-modal-2"), "El HTML debe cargar los estilos actualizados.");
 assert.ok(!client.includes("service_role") && !client.includes("sb_secret_"), "Nunca exponer claves secretas en el frontend.");
 console.log("OK: recursos locales, sintaxis JS, aislamiento del curso y herramientas docentes por pestaña.");
