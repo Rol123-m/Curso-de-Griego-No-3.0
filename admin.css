@@ -107,3 +107,10 @@
 @media(max-width:1050px){.forms-layout{grid-template-columns:220px minmax(0,1fr)}.forms-editor{padding:18px}}
 @media(max-width:760px){.forms-hero{padding:22px}.forms-hero-mark{display:none}.forms-layout{grid-template-columns:1fr}.forms-course-panel{position:static;padding:15px}.form-course-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.forms-editor{padding:15px}.forms-editor-top h3{font-size:18px}.field-flags{display:none}.forms-settings-grid{grid-template-columns:1fr}.forms-full{grid-column:auto}.forms-settings-footer{align-items:stretch;flex-direction:column}.forms-save-button{width:100%}.field-edit-actions{align-items:stretch;flex-direction:column}.field-edit-actions>div{justify-content:space-between}.add-field-actions{align-items:stretch;flex-direction:column}.forms-questions-heading{align-items:flex-start}.form-field-summary{gap:8px;padding:11px}.field-edit-label{font-size:0}.field-edit-label b{font-size:16px}.forms-side-note{display:none}}
 @media(max-width:440px){.form-course-cards{grid-template-columns:1fr}.forms-hero h2{font-size:21px}.forms-editor-top{flex-direction:column}.forms-state{align-self:flex-start}}
+
+
+/* Logo institucional en la consola */
+.admin-logo{display:block;object-fit:contain;background:#fff;padding:6px 10px;border-radius:12px}
+.login-logo{width:178px;height:88px;margin:0 auto 18px}
+.sidebar-logo{width:62px;height:48px;flex:0 0 auto;padding:3px 5px}
+.sidebar-brand{align-items:center}
