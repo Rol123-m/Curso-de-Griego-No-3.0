@@ -300,10 +300,10 @@ class CursoGriegoApp {
               <p class="text-muted">Convocatoria 2027 · Vivos para Servir</p>
             </div>
             <form id="vps-login-form" class="vps-login-form">
-              <div class="form-group"><label for="vps-username">Usuario (estudiantes) o correo institucional (equipo)</label><input id="vps-username" type="text" class="form-control" autocomplete="username" autocapitalize="none" required></div>
+              <div class="form-group"><label for="vps-username">Nombre de usuario</label><input id="vps-username" type="text" class="form-control" autocomplete="username" autocapitalize="none" required></div>
               <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
               <button type="submit" class="btn btn-block">Entrar a mi curso</button>
-              <p class="text-muted" style="margin-top:14px">Utiliza las credenciales que te entregó la Dirección. Si las perdiste, solicita una nueva a Administración.</p>
+              <p class="text-muted" style="margin-top:14px">Utiliza las credenciales que te entregó la Dirección. Si la perdiste, solicita una nueva a Dirección.</p>
             </form>
             <div id="loginError" class="alert alert-danger mt-20 d-none"><span id="errorText"></span></div>
           </div>`;
