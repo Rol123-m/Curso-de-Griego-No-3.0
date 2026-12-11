@@ -2,7 +2,7 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const state = { user:null, profile:null, courses:[], students:[], staff:[], requests:[], enrollments:[], courseTeachers:[], currentRequest:null };
+  const state = { user:null, profile:null, courses:[], students:[], staff:[], requests:[], enrollments:[], courseTeachers:[], currentRequest:null, forms:[], formFields:[], activeForm:null };
   const supa = () => window.vpsSupabase;
   const notify = (msg, error=false) => { const el=$("#global-message"); el.textContent=msg; el.classList.remove("hidden","notice-error","notice-success"); el.classList.add(error?"notice-error":"notice-success"); setTimeout(()=>el.classList.add("hidden"),6500); };
   const initials = (name) => String(name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
@@ -59,19 +59,20 @@
     catch(err){notify("Sesión activa. No se pudieron cargar algunos datos: "+err.message,true);}
   }
   async function loadAll(){
-    const [courses,students,staff,requests,enrollments,courseTeachers]=await Promise.all([
+    const [courses,students,staff,requests,enrollments,courseTeachers,forms]=await Promise.all([
       supa().from("courses").select("*").order("name"),
       supa().from("profiles").select("*").eq("role","estudiante").order("full_name"),
       supa().from("profiles").select("*").in("role",["profesor","direccion"]).order("full_name"),
       supa().from("registration_submissions").select("id,course_id,email,submitted_data,status,profile_id,submitted_at").order("submitted_at",{ascending:false}),
       supa().from("enrollments").select("id,course_id,student_id,status"),
-      supa().from("course_teachers").select("course_id,teacher_id")
+      supa().from("course_teachers").select("course_id,teacher_id"),
+      supa().from("registration_forms").select("*").order("updated_at",{ascending:false})
     ]);
-    for(const [name,res] of Object.entries({courses,students,staff,requests,enrollments,courseTeachers})) if(res.error) throw new Error(name+": "+res.error.message);
+    for(const [name,res] of Object.entries({courses,students,staff,requests,enrollments,courseTeachers,forms})) if(res.error) throw new Error(name+": "+res.error.message);
     const courseMap=new Map((courses.data||[]).map(c=>[c.id,c]));
     const normalizedRequests=(requests.data||[]).map(r=>({...r,courses:courseMap.get(r.course_id)||null}));
-    Object.assign(state,{courses:courses.data||[],students:students.data||[],staff:staff.data||[],requests:normalizedRequests,enrollments:enrollments.data||[],courseTeachers:courseTeachers.data||[]});
-    renderOverview();renderRequests();renderStudents();renderStaff();renderCourses();populateCourseFilters();
+    Object.assign(state,{courses:courses.data||[],students:students.data||[],staff:staff.data||[],requests:normalizedRequests,enrollments:enrollments.data||[],courseTeachers:courseTeachers.data||[],forms:forms.data||[]});
+    renderOverview();renderRequests();renderStudents();renderStaff();renderCourses();populateCourseFilters();renderFormCourseOptions();
     if($("#account-username")) $("#account-username").textContent="Usuario: "+(state.profile?.username||"sin usuario");
   }
   function renderOverview(){
@@ -118,8 +119,92 @@
     document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
     $("#view-"+view).classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-    $("#page-title").textContent=({overview:"Resumen institucional",requests:"Inscripciones",students:"Estudiantes",courses:"Cursos",staff:"Equipo y Dirección",account:"Mi cuenta"})[view];
+    $("#page-title").textContent=({overview:"Resumen institucional",requests:"Inscripciones",students:"Estudiantes",courses:"Cursos",forms:"Formularios",staff:"Equipo y Dirección",account:"Mi cuenta"})[view];
+    if(view==="forms") loadSelectedForm().catch(e=>notify("No se pudo cargar el editor de formularios: "+e.message,true));
   }
+
+  function renderFormCourseOptions(){
+    const select=$("#form-course-select");if(!select)return;
+    const available=state.forms.map(f=>state.courses.find(c=>c.id===f.course_id)).filter(Boolean);
+    select.innerHTML=available.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
+    if(!available.length) $("#form-editor-status").textContent="No hay formularios configurados.";
+  }
+  async function loadSelectedForm(){
+    const courseId=$("#form-course-select").value || state.forms[0]?.course_id;
+    const form=state.forms.find(f=>f.course_id===courseId);
+    if(!form){$("#form-fields-list").innerHTML='<div class="empty-state">No existe un formulario para este curso.</div>';return;}
+    state.activeForm=form;
+    $("#form-course-select").value=courseId;
+    $("#form-course-title").textContent=courseName(courseId);
+    $("#form-title").value=form.title||"";
+    $("#form-intro").value=form.intro||"";
+    $("#form-confirmation").value=form.confirmation_message||"";
+    $("#form-open").checked=!!form.is_open;
+    $("#form-editor-status").textContent="Cargando preguntas…";
+    const {data,error}=await supa().from("registration_form_fields").select("*").eq("form_id",form.id).order("sort_order");
+    if(error)throw error;
+    state.formFields=data||[];
+    renderFormFields();
+    $("#form-editor-status").textContent=state.formFields.length+" preguntas";
+    $("#new-field-order").value=String((state.formFields.reduce((n,f)=>Math.max(n,Number(f.sort_order)||0),0))+1);
+  }
+  function renderFormFields(){
+    $("#form-fields-list").innerHTML=state.formFields.map(f=>`
+      <article class="request-card" data-form-field="${f.id}" style="display:block">
+        <div class="form-grid">
+          <label>Identificador<input data-k="field_key" value="${esc(f.field_key)}" pattern="[a-z][a-z0-9_]*"></label>
+          <label>Texto visible<input data-k="label" value="${esc(f.label)}"></label>
+          <label>Tipo<select data-k="field_type">${["text","email","tel","number","textarea","select"].map(t=>'<option value="'+t+'" '+(f.field_type===t?"selected":"")+'>'+t+'</option>').join("")}</select></label>
+          <label>Opciones (separadas por coma)<input data-k="options" value="${esc(Array.isArray(f.options)?f.options.join(", "):"")}"></label>
+          <label>Ayuda<input data-k="help_text" value="${esc(f.help_text||"")}"></label>
+          <label>Orden<input data-k="sort_order" type="number" min="1" value="${Number(f.sort_order)||1}"></label>
+          <label class="check-option"><input data-k="is_required" type="checkbox" ${f.is_required?"checked":""}> Obligatoria</label>
+          <label class="check-option"><input data-k="is_active" type="checkbox" ${f.is_active?"checked":""}> Visible en el formulario</label>
+        </div>
+        <div class="request-actions" style="margin-top:12px"><button class="small-btn primary-mini" type="button" data-save-field="${f.id}">Guardar pregunta</button><button class="small-btn" type="button" data-delete-field="${f.id}">Eliminar</button></div>
+      </article>`).join("")||'<div class="empty-state">Este formulario aún no tiene preguntas.</div>';
+  }
+  async function saveFormSettings(){
+    if(!state.activeForm)return;
+    const patch={title:$("#form-title").value.trim(),intro:$("#form-intro").value.trim(),confirmation_message:$("#form-confirmation").value.trim(),is_open:$("#form-open").checked,updated_at:new Date().toISOString()};
+    if(!patch.title){$("#form-editor-status").textContent="El título no puede quedar vacío.";return;}
+    const {error}=await supa().from("registration_forms").update(patch).eq("id",state.activeForm.id);
+    if(error)throw error;
+    state.activeForm={...state.activeForm,...patch};state.forms=state.forms.map(f=>f.id===state.activeForm.id?state.activeForm:f);
+    $("#form-editor-status").textContent="Configuración guardada.";
+  }
+  async function saveFormField(id){
+    const card=document.querySelector('[data-form-field="'+id+'"]');if(!card)return;
+    const read=k=>card.querySelector('[data-k="'+k+'"]');
+    const key=read("field_key").value.trim(),type=read("field_type").value,options=read("options").value.split(",").map(x=>x.trim()).filter(Boolean);
+    if(!/^[a-z][a-z0-9_]*$/.test(key)){notify("El identificador debe usar minúsculas, números y guion bajo.",true);return;}
+    if(type==="select"&&!options.length){notify("Añade opciones para la pregunta de selección.",true);return;}
+    const patch={field_key:key,label:read("label").value.trim(),field_type:type,options:type==="select"?options:[],help_text:read("help_text").value.trim(),sort_order:Number(read("sort_order").value),is_required:read("is_required").checked,is_active:read("is_active").checked};
+    if(!patch.label||!Number.isInteger(patch.sort_order)||patch.sort_order<1){notify("Revisa el texto y el orden de la pregunta.",true);return;}
+    const {error}=await supa().from("registration_form_fields").update(patch).eq("id",id);
+    if(error)throw error;
+    state.formFields=state.formFields.map(f=>f.id===id?{...f,...patch}:f).sort((a,b)=>a.sort_order-b.sort_order);renderFormFields();notify("Pregunta guardada.");
+  }
+  async function deleteFormField(id){
+    if(!confirm("¿Eliminar esta pregunta? Las respuestas ya recibidas se conservan en las solicitudes."))return;
+    const {error}=await supa().from("registration_form_fields").delete().eq("id",id);
+    if(error)throw error;
+    state.formFields=state.formFields.filter(f=>f.id!==id);renderFormFields();notify("Pregunta eliminada.");
+  }
+  async function addFormField(){
+    if(!state.activeForm)throw new Error("Selecciona un curso.");
+    const key=$("#new-field-key").value.trim(),label=$("#new-field-label").value.trim(),type=$("#new-field-type").value,options=$("#new-field-options").value.split(",").map(x=>x.trim()).filter(Boolean);
+    if(!/^[a-z][a-z0-9_]*$/.test(key)||!label){notify("Completa un identificador válido y el texto de la pregunta.",true);return;}
+    if(state.formFields.some(f=>f.field_key===key)){notify("Ya existe una pregunta con ese identificador.",true);return;}
+    if(type==="select"&&!options.length){notify("Añade las opciones de selección.",true);return;}
+    const row={form_id:state.activeForm.id,field_key:key,label,field_type:type,options:type==="select"?options:[],help_text:$("#new-field-help").value.trim(),sort_order:Number($("#new-field-order").value)||state.formFields.length+1,is_required:$("#new-field-required").checked,is_active:true};
+    const {data,error}=await supa().from("registration_form_fields").insert(row).select("*").single();
+    if(error)throw error;
+    state.formFields.push(data);state.formFields.sort((a,b)=>a.sort_order-b.sort_order);renderFormFields();
+    $("#new-field-key").value="";$("#new-field-label").value="";$("#new-field-options").value="";$("#new-field-help").value="";$("#new-field-required").checked=false;$("#new-field-order").value=String(state.formFields.length+1);
+    $("#form-editor-status").textContent=state.formFields.length+" preguntas";notify("Pregunta añadida al formulario.");
+  }
+
   function openRequest(id){
     const r=state.requests.find(x=>x.id===id);if(!r)return;state.currentRequest=r;
     const d=r.submitted_data||{};$("#detail-title").textContent=[d.full_name,d.last_name].filter(Boolean).join(" ")||r.email;
@@ -161,6 +246,14 @@
   $("#logout-button").addEventListener("click",async()=>{await supa().auth.signOut();showLogin()});
   $("#refresh-button").addEventListener("click",()=>loadAll().then(()=>notify("Datos actualizados.")).catch(e=>notify(e.message,true)));
   $("#main-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)openView(b.dataset.view)});
+  $("#form-course-select")?.addEventListener("change",()=>loadSelectedForm().catch(e=>notify(e.message,true)));
+  $("#save-form-settings")?.addEventListener("click",()=>saveFormSettings().catch(e=>notify(e.message,true)));
+  $("#add-form-field")?.addEventListener("click",()=>addFormField().catch(e=>notify(e.message,true)));
+  $("#form-fields-list")?.addEventListener("click",e=>{
+    const save=e.target.closest("[data-save-field]"),del=e.target.closest("[data-delete-field]");
+    if(save)saveFormField(save.dataset.saveField).catch(err=>notify(err.message,true));
+    if(del)deleteFormField(del.dataset.deleteField).catch(err=>notify(err.message,true));
+  });
   $("#requests-list").addEventListener("click",e=>{const v=e.target.closest("[data-request]"),a=e.target.closest("[data-approve]");if(v)openRequest(v.dataset.request);if(a)approveRequest(a.dataset.approve)});
   $("#students-list").addEventListener("click",e=>{const b=e.target.closest("[data-edit-student]");if(b)editStudent(b.dataset.editStudent)});
   $("#request-search").addEventListener("input",renderRequests);$("#request-filter").addEventListener("change",renderRequests);
