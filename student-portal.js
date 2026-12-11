@@ -8,7 +8,7 @@ get teacher(){return !!this.app.usuarioActual.esProfesor}
 resources(l){let c=l.content||{};return [...(c.resources||[]).map((x,i)=>({...x,key:'r-'+i,kind:'Material'})),...(c.games||[]).map((x,i)=>({...x,key:'g-'+i,kind:'Práctica'}))];}
 row(l,uid){return this.d.progress.find(p=>p.lesson_id===l.id&&p.student_id===(uid||this.uid()))}
 state(lid,key,uid){let p=this.d.progress.find(x=>x.lesson_id===lid&&x.student_id===(uid||this.uid()));return p?.last_position?.resources?.[key]||null}
-pct(l,uid){let rs=this.resources(l);return rs.length?Math.round(rs.filter(x=>this.state(l.id,x.key,uid)?.status==='completed').length/rs.length*100):(this.row(l,uid)?.percent_complete||0)}
+pct(l,uid){return Number(this.row(l,uid)?.percent_complete)||0}
 async init(){let db=await this.db(),uid=this.uid(),q=await Promise.all([
 db.from('lessons').select('id,title,description,content,sort_order,estimated_minutes').eq('course_id',C).eq('is_published',true).order('sort_order'),
 db.from('lesson_progress').select('id,lesson_id,student_id,status,percent_complete,time_spent_seconds,last_position,last_activity_at,completed_at,first_opened_at').eq('course_id',C).eq(this.teacher?'course_id':'student_id',this.teacher?C:uid),
