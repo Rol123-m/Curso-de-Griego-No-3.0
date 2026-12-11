@@ -300,11 +300,10 @@ class CursoGriegoApp {
               <p class="text-muted">Convocatoria 2027 · Vivos para Servir</p>
             </div>
             <form id="vps-login-form" class="vps-login-form">
-              <div class="form-group"><label for="vps-email">Correo electrónico</label><input id="vps-email" type="email" class="form-control" autocomplete="username" required></div>
+              <div class="form-group"><label for="vps-username">Nombre de usuario</label><input id="vps-username" type="text" class="form-control" autocomplete="username" autocapitalize="none" required></div>
               <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
               <button type="submit" class="btn btn-block">Entrar a mi curso</button>
-              <button type="button" id="vps-recovery-request" class="btn btn-block" style="margin-top:10px;background:transparent;color:var(--primary);border:1px solid var(--primary)" onclick="window.app.solicitarRecuperacion()">Olvidé mi contraseña</button>
-              <p class="text-muted" style="margin-top:14px">Tu cuenta determinará automáticamente tu matrícula y grupo.</p>
+              <p class="text-muted" style="margin-top:14px">Utiliza las credenciales que te entregó la Dirección. Si las perdiste, solicita una nueva a Administración.</p>
             </form>
             <div id="loginError" class="alert alert-danger mt-20 d-none"><span id="errorText"></span></div>
           </div>`;
@@ -360,9 +359,11 @@ class CursoGriegoApp {
     }
 
     async login() {
-        const email = document.getElementById('vps-email')?.value.trim();
+        const username = document.getElementById('vps-username')?.value.trim().toLowerCase();
         const password = document.getElementById('vps-password')?.value;
-        if (!email || !password) return this.mostrarError('Escribe tu correo y contraseña.');
+        if (!username || !password) return this.mostrarError('Escribe tu nombre de usuario y contraseña.');
+        if (!/^[a-z0-9]+(?:[._][a-z0-9]+){0,4}$/.test(username)) return this.mostrarError('El nombre de usuario no tiene un formato válido.');
+        const email = username + '@cuentas.vivosparaservir.invalid';
         const form = document.getElementById('vps-login-form');
         const button = form?.querySelector('button');
         if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
@@ -385,7 +386,7 @@ class CursoGriegoApp {
                 .eq('student_id', user.id).eq('status','active');
               if (ee) throw ee;
               enrollment = (rows || []).find(x => x.courses?.slug === 'griego-koine');
-              if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en Griego Koiné.');
+              if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en este curso.');
               this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:'estudiante', esProfesor:false, grupo:enrollment.group_code || '', grupoNombre:enrollment.group_code ? (CONFIG.GRUPOS[enrollment.group_code]?.nombre || 'Grupo '+enrollment.group_code) : 'Griego Koiné', progreso:this.obtenerProgresoUsuario(user.id) };
             } else if (profile.role === 'profesor' || profile.role === 'direccion') {
               const { data: assignments, error: ae } = await db.from('course_teachers')
