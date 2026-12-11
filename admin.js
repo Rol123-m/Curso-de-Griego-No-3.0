@@ -125,8 +125,10 @@
 
   function renderFormCourseOptions(){
     const select=$("#form-course-select");if(!select)return;
-    const available=state.forms.map(f=>state.courses.find(c=>c.id===f.course_id)).filter(Boolean);
-    select.innerHTML=available.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
+    const available=state.forms.map(f=>({form:f,course:state.courses.find(c=>c.id===f.course_id)})).filter(x=>x.course);
+    select.innerHTML=available.map(x=>'<option value="'+x.course.id+'">'+esc(x.course.name)+'</option>').join("");
+    $("#forms-total-count").textContent=String(available.length);
+    $("#form-course-cards").innerHTML=available.map(x=>'<button type="button" class="form-course-choice" data-select-form="'+x.course.id+'"><span class="form-course-symbol">'+(x.course.language==="he"?"א":"Α")+'</span><span class="form-course-choice-copy"><strong>'+esc(x.course.name)+'</strong><small>'+(x.form.is_open?"Recibiendo solicitudes":"Inscripciones cerradas")+'</small></span><span class="form-course-arrow">→</span></button>').join("")||'<div class="empty-state">No hay formularios configurados.</div>';
     if(!available.length) $("#form-editor-status").textContent="No hay formularios configurados.";
   }
   async function loadSelectedForm(){
@@ -136,6 +138,8 @@
     state.activeForm=form;
     $("#form-course-select").value=courseId;
     $("#form-course-title").textContent=courseName(courseId);
+    $("#form-state-badge").textContent=form.is_open?"INSCRIPCIONES ABIERTAS":"INSCRIPCIONES CERRADAS";$("#form-state-badge").className="forms-state "+(form.is_open?"is-open":"is-closed");
+    document.querySelectorAll("[data-select-form]").forEach(b=>b.classList.toggle("selected",b.dataset.selectForm===courseId));
     $("#form-title").value=form.title||"";
     $("#form-intro").value=form.intro||"";
     $("#form-confirmation").value=form.confirmation_message||"";
@@ -149,20 +153,26 @@
     $("#new-field-order").value=String((state.formFields.reduce((n,f)=>Math.max(n,Number(f.sort_order)||0),0))+1);
   }
   function renderFormFields(){
-    $("#form-fields-list").innerHTML=state.formFields.map(f=>`
-      <article class="request-card" data-form-field="${f.id}" style="display:block">
-        <div class="form-grid">
-          <label>Identificador<input data-k="field_key" value="${esc(f.field_key)}" pattern="[a-z][a-z0-9_]*"></label>
-          <label>Texto visible<input data-k="label" value="${esc(f.label)}"></label>
-          <label>Tipo<select data-k="field_type">${["text","email","tel","number","textarea","select"].map(t=>'<option value="'+t+'" '+(f.field_type===t?"selected":"")+'>'+t+'</option>').join("")}</select></label>
-          <label>Opciones (separadas por coma)<input data-k="options" value="${esc(Array.isArray(f.options)?f.options.join(", "):"")}"></label>
-          <label>Ayuda<input data-k="help_text" value="${esc(f.help_text||"")}"></label>
-          <label>Orden<input data-k="sort_order" type="number" min="1" value="${Number(f.sort_order)||1}"></label>
-          <label class="check-option"><input data-k="is_required" type="checkbox" ${f.is_required?"checked":""}> Obligatoria</label>
-          <label class="check-option"><input data-k="is_active" type="checkbox" ${f.is_active?"checked":""}> Visible en el formulario</label>
+    $("#form-fields-count").textContent=state.formFields.length+" preguntas";
+    $("#form-fields-list").innerHTML=state.formFields.map((f,i)=>{
+      const typeNames={text:"Respuesta breve",email:"Correo electrónico",tel:"Teléfono",url:"Sitio web",number:"Número",textarea:"Respuesta extensa",select:"Lista de opciones"};
+      const options=Array.isArray(f.options)?f.options.join(", "):"";
+      return `<details class="form-field-card" data-form-field="${f.id}">
+        <summary class="form-field-summary"><span class="field-order">${String(i+1).padStart(2,"0")}</span><span class="field-summary-copy"><strong>${esc(f.label)}</strong><small>${esc(f.field_key)} · ${typeNames[f.field_type]||esc(f.field_type)}</small></span><span class="field-flags">${f.is_required?'<em class="field-required">Obligatoria</em>':'<em>Opcional</em>'}${f.is_active?'<em class="field-visible">Visible</em>':'<em class="field-hidden">Oculta</em>'}</span><span class="field-edit-label">Editar <b>⌄</b></span></summary>
+        <div class="field-edit-body">
+          <div class="forms-settings-grid">
+            <label class="forms-full">Texto de la pregunta<input data-k="label" value="${esc(f.label)}" maxlength="180"></label>
+            <label>Identificador interno<input data-k="field_key" value="${esc(f.field_key)}" pattern="[a-z][a-z0-9_]*"></label>
+            <label>Tipo de respuesta<select data-k="field_type">${["text","email","tel","url","number","textarea","select"].map(t=>'<option value="'+t+'" '+(f.field_type===t?"selected":"")+'>'+typeNames[t]+'</option>').join("")}</select></label>
+            <label class="forms-full">Opciones (separadas por coma)<input data-k="options" value="${esc(options)}" placeholder="Opción 1, Opción 2"><small>Se utilizan cuando el tipo de respuesta es «Lista de opciones».</small></label>
+            <label class="forms-full">Texto de ayuda<input data-k="help_text" value="${esc(f.help_text||"")}" maxlength="300"></label>
+            <label>Orden de aparición<input data-k="sort_order" type="number" min="1" value="${Number(f.sort_order)||1}"></label>
+            <div class="field-switches"><label class="forms-check"><input data-k="is_required" type="checkbox" ${f.is_required?"checked":""}> Respuesta obligatoria</label><label class="forms-check"><input data-k="is_active" type="checkbox" ${f.is_active?"checked":""}> Mostrar en el formulario público</label></div>
+          </div>
+          <div class="field-edit-actions"><span>Los cambios no modifican las solicitudes recibidas anteriormente.</span><div><button class="small-btn danger" type="button" data-delete-field="${f.id}">Eliminar pregunta</button><button class="primary" type="button" data-save-field="${f.id}">Guardar cambios</button></div></div>
         </div>
-        <div class="request-actions" style="margin-top:12px"><button class="small-btn primary-mini" type="button" data-save-field="${f.id}">Guardar pregunta</button><button class="small-btn" type="button" data-delete-field="${f.id}">Eliminar</button></div>
-      </article>`).join("")||'<div class="empty-state">Este formulario aún no tiene preguntas.</div>';
+      </details>`;
+    }).join("")||'<div class="empty-state">Este formulario aún no tiene preguntas. Puedes añadir la primera con el botón inferior.</div>';
   }
   async function saveFormSettings(){
     if(!state.activeForm)return;
@@ -171,7 +181,9 @@
     const {error}=await supa().from("registration_forms").update(patch).eq("id",state.activeForm.id);
     if(error)throw error;
     state.activeForm={...state.activeForm,...patch};state.forms=state.forms.map(f=>f.id===state.activeForm.id?state.activeForm:f);
-    $("#form-editor-status").textContent="Configuración guardada.";
+    $("#form-editor-status").textContent="Cambios guardados correctamente.";
+    $("#form-state-badge").textContent=patch.is_open?"INSCRIPCIONES ABIERTAS":"INSCRIPCIONES CERRADAS";$("#form-state-badge").className="forms-state "+(patch.is_open?"is-open":"is-closed");
+    const activeCard=document.querySelector('[data-select-form="'+state.activeForm.course_id+'"]');if(activeCard){activeCard.querySelector("small").textContent=patch.is_open?"Recibiendo solicitudes":"Inscripciones cerradas";}
   }
   async function saveFormField(id){
     const card=document.querySelector('[data-form-field="'+id+'"]');if(!card)return;
@@ -247,6 +259,7 @@
   $("#refresh-button").addEventListener("click",()=>loadAll().then(()=>notify("Datos actualizados.")).catch(e=>notify(e.message,true)));
   $("#main-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)openView(b.dataset.view)});
   $("#form-course-select")?.addEventListener("change",()=>loadSelectedForm().catch(e=>notify(e.message,true)));
+  $("#form-course-cards")?.addEventListener("click",e=>{const b=e.target.closest("[data-select-form]");if(!b)return;$("#form-course-select").value=b.dataset.selectForm;loadSelectedForm().catch(err=>notify(err.message,true));});
   $("#save-form-settings")?.addEventListener("click",()=>saveFormSettings().catch(e=>notify(e.message,true)));
   $("#add-form-field")?.addEventListener("click",()=>addFormField().catch(e=>notify(e.message,true)));
   $("#form-fields-list")?.addEventListener("click",e=>{
