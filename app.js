@@ -5,8 +5,7 @@
 // CONFIGURACIÓN GLOBAL DEL CURSO
 // ================================
 window.CONFIG = {
-    PASSWORD_UNICA: "griego2026",
-    CODIGO_ADMIN: "ADMIN2026",
+
     TOTAL_SEMANAS: 30,
     DIAS_DESBLOQUEO: 7,
     
@@ -186,115 +185,40 @@ class CursoGriegoApp {
     // ================================
     // AUTENTICACIÓN
     // ================================
-    verificarAutenticacion() {
-        const usuario = localStorage.getItem('usuarioActual');
-        const autenticado = localStorage.getItem('autenticado');
-        
-        if (usuario && autenticado === 'true') {
-            this.usuarioActual = JSON.parse(usuario);
-            this.mostrarDashboard();
-        } else {
-            this.mostrarSeleccionGrupo();
-        }
+    async verificarAutenticacion() {
+        localStorage.removeItem('usuarioActual');
+        localStorage.removeItem('autenticado');
+        try {
+            const ready = await window.VPS_SUPABASE_READY;
+            const { data:{session} } = await ready.client.auth.getSession();
+            if (session) {
+                const { data:p } = await ready.client.from('profiles').select('id,full_name,email,role,direction_title,account_status,is_active').eq('id',session.user.id).maybeSingle();
+                if (p && p.is_active && p.account_status === 'active') {
+                    await ready.client.auth.signOut();
+                }
+            }
+        } catch(e) { console.warn('Sesión pendiente de iniciar:',e.message); }
+        this.mostrarSeleccionGrupo();
     }
 
     mostrarSeleccionGrupo() {
         const container = document.getElementById('app-container');
         container.innerHTML = `
-            <div class="login-container fade-in">
-                <div class="login-header">
-                    <img src="mas logos.jpeg" alt="Ministerio Vivos para Servir" class="logo-main">
-                    <h1>Curso de Griego Koiné</h1>
-                    <p class="text-muted">Ministerio "Vivos para Servir"</p>
-                </div>
-                
-                <div class="form-group">
-                    <label for="grupoSelect">
-                        <i class="fas fa-users"></i> Selecciona tu grupo:
-                    </label>
-                    <select id="grupoSelect" class="form-control" onchange="app.cargarEstudiantesGrupo()">
-                        <option value="">-- Selecciona tu grupo --</option>
-                        <option value="ALFA">${CONFIG.GRUPOS.ALFA.nombre} (24 estudiantes)</option>
-                        <option value="BETA">${CONFIG.GRUPOS.BETA.nombre} (23 estudiantes)</option>
-                        <option value="GAMMA">${CONFIG.GRUPOS.GAMMA.nombre} (23 estudiantes)</option>
-                    </select>
-                </div>
-                
-                <div id="estudiantesContainer" class="d-none">
-                    <div class="form-group">
-                        <label for="estudianteSelect">
-                            <i class="fas fa-user"></i> Selecciona tu nombre:
-                        </label>
-                        <select id="estudianteSelect" class="form-control">
-                            <option value="">-- Selecciona tu nombre --</option>
-                        </select>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="userId">
-                            <i class="fas fa-key"></i> ID de usuario:
-                        </label>
-                        <input type="text" id="userId" class="form-control" 
-                               placeholder="Ingresa tu ID numérico asignado">
-                        <small class="text-muted">(El ID numérico te fue proporcionado al inicio del curso)</small>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="password">
-                            <i class="fas fa-lock"></i> Contraseña:
-                        </label>
-                        <input type="password" id="password" class="form-control" 
-                               placeholder="Ingresa la contraseña compartida">
-                    </div>
-                    
-                    <button onclick="app.login()" class="btn btn-block">
-                        <i class="fas fa-sign-in-alt"></i> Ingresar al Curso
-                    </button>
-                </div>
-                
-                <div id="profesoresContainer" class="d-none">
-                    <div class="form-group">
-                        <label for="profesorSelect">
-                            <i class="fas fa-chalkboard-teacher"></i> Selecciona tu nombre (Profesor):
-                        </label>
-                        <select id="profesorSelect" class="form-control">
-                            <option value="">-- Selecciona tu nombre --</option>
-                        </select>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="profesorId">
-                            <i class="fas fa-key"></i> ID de profesor:
-                        </label>
-                        <input type="text" id="profesorId" class="form-control" 
-                               placeholder="Ingresa tu ID de profesor">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="profesorPassword">
-                            <i class="fas fa-lock"></i> Contraseña de profesor:
-                        </label>
-                        <input type="password" id="profesorPassword" class="form-control" 
-                               placeholder="Ingresa la contraseña de profesor">
-                    </div>
-                    
-                    <button onclick="app.loginProfesor()" class="btn btn-block btn-secondary">
-                        <i class="fas fa-sign-in-alt"></i> Ingresar como Profesor
-                    </button>
-                </div>
-                
-                <div class="mt-20 text-center">
-                    <button onclick="app.mostrarFormularioProfesor()" class="btn btn-outline">
-                        <i class="fas fa-chalkboard-teacher"></i> Soy profesor/facilitador
-                    </button>
-                </div>
-                
-                <div id="loginError" class="alert alert-danger mt-20 d-none">
-                    <i class="fas fa-exclamation-circle"></i>
-                    <span id="errorText"></span>
-                </div>
+          <div class="login-container fade-in">
+            <div class="login-header">
+              <img src="mas logos.jpeg" alt="Ministerio Vivos para Servir" class="logo-main">
+              <h1>Curso de Griego Koiné</h1>
+              <p class="text-muted">Convocatoria 2027 · Vivos para Servir</p>
             </div>
-        `;
+            <form id="vps-login-form" class="vps-login-form">
+              <div class="form-group"><label for="vps-email">Correo electrónico</label><input id="vps-email" type="email" class="form-control" autocomplete="username" required></div>
+              <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
+              <button type="submit" class="btn btn-block">Entrar a mi curso</button>
+              <p class="text-muted" style="margin-top:14px">Tu cuenta determinará automáticamente tu matrícula y grupo.</p>
+            </form>
+            <div id="loginError" class="alert alert-danger mt-20 d-none"><span id="errorText"></span></div>
+          </div>`;
+        document.getElementById('vps-login-form').addEventListener('submit', e => { e.preventDefault(); this.login(); });
     }
 
     cargarEstudiantesGrupo() {
@@ -345,66 +269,51 @@ class CursoGriegoApp {
         grupoSelect.value = '';
     }
 
-    login() {
-        const grupo = this.grupoSeleccionado;
-        const estudianteId = parseInt(document.getElementById('estudianteSelect').value);
-        const userId = document.getElementById('userId').value.trim();
-        const password = document.getElementById('password').value;
-        
-        if (!grupo) {
-            this.mostrarError('Debes seleccionar un grupo');
-            return;
-        }
-        
-        if (!estudianteId) {
-            this.mostrarError('Debes seleccionar tu nombre');
-            return;
-        }
-        
-        if (!userId) {
-            this.mostrarError('Debes ingresar tu ID numérico');
-            return;
-        }
-        
-        if (!password) {
-            this.mostrarError('Debes ingresar la contraseña');
-            return;
-        }
-        
-        if (userId !== estudianteId.toString()) {
-            this.mostrarError('El ID no coincide con el estudiante seleccionado');
-            return;
-        }
-        
-        if (password === CONFIG.PASSWORD_UNICA) {
-            const estudiantes = ESTUDIANTES_POR_GRUPO[grupo];
-            const estudiante = estudiantes.find(e => e.id === estudianteId);
-            
-            if (!estudiante) {
-                this.mostrarError('Estudiante no encontrado en el grupo seleccionado');
-                return;
-            }
-            
-            const usuario = {
-                id: estudianteId.toString(),
-                nombre: estudiante.nombre,
-                email: estudiante.email,
-                telefono: estudiante.telefono,
-                nacionalidad: estudiante.nacionalidad,
-                grupo: grupo,
-                grupoNombre: CONFIG.GRUPOS[grupo].nombre,
-                fechaRegistro: new Date().toISOString(),
-                rol: 'estudiante',
-                progreso: this.obtenerProgresoUsuario(estudianteId.toString())
-            };
-            
-            localStorage.setItem('usuarioActual', JSON.stringify(usuario));
-            localStorage.setItem('autenticado', 'true');
-            
-            this.usuarioActual = usuario;
+    async login() {
+        const email = document.getElementById('vps-email')?.value.trim();
+        const password = document.getElementById('vps-password')?.value;
+        if (!email || !password) return this.mostrarError('Escribe tu correo y contraseña.');
+        const form = document.getElementById('vps-login-form');
+        const button = form?.querySelector('button');
+        if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
+        try {
+            const ready = await window.VPS_SUPABASE_READY;
+            const db = ready.client;
+            const { data, error } = await db.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            const user = data.user;
+            const { data: profile, error: pe } = await db.from('profiles')
+              .select('id,full_name,email,role,direction_title,account_status,is_active')
+              .eq('id', user.id).single();
+            if (pe) throw pe;
+            if (!profile || !profile.is_active || profile.account_status !== 'active') throw new Error('Tu cuenta está inactiva. Contacta con Dirección.');
+            let enrollment = null;
+            let teacher = false;
+            if (profile.role === 'estudiante') {
+              const { data: rows, error: ee } = await db.from('enrollments')
+                .select('id,course_id,group_code,status,courses(id,slug,name)')
+                .eq('student_id', user.id).eq('status','active');
+              if (ee) throw ee;
+              enrollment = (rows || []).find(x => x.courses?.slug === 'griego-koine');
+              if (!enrollment) throw new Error('Tu cuenta no tiene matrícula activa en Griego Koiné.');
+              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:'estudiante', esProfesor:false, grupo:enrollment.group_code || '', grupoNombre:enrollment.group_code ? 'Grupo '+enrollment.group_code : 'Griego Koiné', progreso:this.obtenerProgresoUsuario(user.id) };
+            } else if (profile.role === 'profesor' || profile.role === 'direccion') {
+              const { data: assignments, error: ae } = await db.from('course_teachers')
+                .select('course_id,courses(id,slug,name)').eq('teacher_id',user.id);
+              if (ae) throw ae;
+              if (profile.role === 'profesor' && !(assignments||[]).some(x=>x.courses?.slug==='griego-koine')) throw new Error('No tienes asignación docente en Griego Koiné.');
+              teacher = true;
+              this.usuarioActual = { id:user.id, nombre:profile.full_name, email:profile.email, rol:profile.direction_title || profile.role, esProfesor:true, grupos:['ALFA','BETA','GAMMA'], permisos:['ver_todos_grupos','editar_contenido','ver_estadisticas'] };
+            } else throw new Error('Tu cuenta no tiene un rol habilitado para este curso.');
+            this.usuarioActual.supabaseUserId = user.id;
+            localStorage.setItem('usuarioActual', JSON.stringify(this.usuarioActual));
+            localStorage.setItem('autenticado','true');
             this.mostrarDashboard();
-        } else {
-            this.mostrarError('Contraseña incorrecta');
+        } catch (error) {
+            await window.vpsSupabase?.auth.signOut();
+            this.mostrarError(error.message || 'No se pudo iniciar sesión.');
+        } finally {
+            if (button) { button.disabled = false; button.textContent = 'Entrar a mi curso'; }
         }
     }
 
