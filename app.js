@@ -370,9 +370,18 @@ class CursoGriegoApp {
         try {
             const ready = await window.VPS_SUPABASE_READY;
             const db = ready.client;
-            const { data, error } = await db.auth.signInWithPassword({ email, password });
-            if (error) throw error;
-            const user = data.user;
+            const { data: loginResult, error: loginError } = await db.functions.invoke('login-by-username', {
+                body: { username, password }
+            });
+            if (loginError || loginResult?.error || !loginResult?.session) {
+                throw new Error(loginResult?.error || loginError?.message || 'Credenciales no válidas.');
+            }
+            const { data: sessionData, error: sessionError } = await db.auth.setSession({
+                access_token: loginResult.session.access_token,
+                refresh_token: loginResult.session.refresh_token
+            });
+            if (sessionError || !sessionData.user) throw sessionError || new Error('No se pudo establecer la sesión.');
+            const user = sessionData.user;
             const { data: profile, error: pe } = await db.from('profiles')
               .select('id,full_name,email,role,direction_title,account_status,is_active')
               .eq('id', user.id).single();
