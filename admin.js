@@ -22,7 +22,11 @@
       body:{action,...payload},
       headers:{Authorization:"Bearer "+activeSession.access_token}
     });
-    if(error) throw new Error(error.message||"No se pudo completar la operación.");
+    if(error){
+      let serverMessage="";
+      try{const response=error.context?.clone?.();if(response)serverMessage=(await response.json())?.error||"";}catch(_){}
+      throw new Error(serverMessage||error.message||"No se pudo completar la operación.");
+    }
     if(data?.error) throw new Error(data.error);
     return data;
   }
@@ -44,8 +48,9 @@
     }
     const {data:profile,error:profileError}=await supa().from("profiles").select("*").eq("id",user.id).maybeSingle();
     if(profileError){
-      showApp();
-      notify("La sesión sigue activa, pero no se pudo verificar el perfil: "+profileError.message,true);
+      await supa().auth.signOut();
+      showLogin();
+      $("#login-message").textContent="No se pudo verificar tu perfil. Vuelve a iniciar sesión: "+profileError.message;
       return;
     }
     if(!profile||profile.role!=="direccion"||profile.direction_title!=="director_general"||profile.account_status!=="active"||profile.is_active!==true){
