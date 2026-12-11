@@ -194,7 +194,7 @@ class CursoGriegoApp {
             if (session) {
                 const { data:p } = await ready.client.from('profiles').select('id,full_name,email,role,direction_title,account_status,is_active').eq('id',session.user.id).maybeSingle();
                 if (p && p.is_active && p.account_status === 'active') {
-                    await ready.client.auth.signOut();
+                    /* Se conserva la sesión persistente; la identidad se vuelve a validar al entrar. */
                 }
             }
         } catch(e) { console.warn('Sesión pendiente de iniciar:',e.message); }
@@ -382,7 +382,8 @@ class CursoGriegoApp {
         return permisos[rol] || ['ver_grupo_asignado'];
     }
 
-    logout() {
+    async logout() {
+        await window.vpsSupabase?.auth.signOut();
         localStorage.removeItem('usuarioActual');
         localStorage.removeItem('autenticado');
         this.usuarioActual = null;
