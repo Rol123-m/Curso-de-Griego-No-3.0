@@ -300,7 +300,7 @@ class CursoGriegoApp {
               <p class="text-muted">Convocatoria 2027 · Vivos para Servir</p>
             </div>
             <form id="vps-login-form" class="vps-login-form">
-              <div class="form-group"><label for="vps-username">Nombre de usuario</label><input id="vps-username" type="text" class="form-control" autocomplete="username" autocapitalize="none" required></div>
+              <div class="form-group"><label for="vps-username">Usuario (estudiantes) o correo institucional (equipo)</label><input id="vps-username" type="text" class="form-control" autocomplete="username" autocapitalize="none" required></div>
               <div class="form-group"><label for="vps-password">Contraseña</label><input id="vps-password" type="password" class="form-control" autocomplete="current-password" required></div>
               <button type="submit" class="btn btn-block">Entrar a mi curso</button>
               <p class="text-muted" style="margin-top:14px">Utiliza las credenciales que te entregó la Dirección. Si las perdiste, solicita una nueva a Administración.</p>
@@ -362,8 +362,8 @@ class CursoGriegoApp {
         const username = document.getElementById('vps-username')?.value.trim().toLowerCase();
         const password = document.getElementById('vps-password')?.value;
         if (!username || !password) return this.mostrarError('Escribe tu nombre de usuario y contraseña.');
-        if (!/^[a-z0-9]+(?:[._][a-z0-9]+){0,4}$/.test(username)) return this.mostrarError('El nombre de usuario no tiene un formato válido.');
-        const email = username + '@cuentas.vivosparaservir.invalid';
+        const email = username.includes('@') ? username : username + '@cuentas.vivosparaservir.invalid';
+        if (!username.includes('@') && !/^[a-z0-9]+(?:[._][a-z0-9]+){0,4}$/.test(username)) return this.mostrarError('El nombre de usuario no tiene un formato válido.');
         const form = document.getElementById('vps-login-form');
         const button = form?.querySelector('button');
         if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
