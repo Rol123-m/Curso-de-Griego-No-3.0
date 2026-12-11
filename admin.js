@@ -9,14 +9,27 @@
   const labelStatus = s => ({received:"Recibida",under_review:"En revisión",approved:"Aprobada",rejected:"Rechazada",account_created:"Cuenta creada",active:"Activa",suspended:"Suspendida",published:"Publicado",draft:"Borrador"}[s]||s||"—");
   const courseName = id => state.courses.find(c=>c.id===id)?.name || "Curso";
   async function callAdmin(action, payload={}) {
-    const {data,error}=await supa().functions.invoke("manage-accounts",{body:{action,...payload}});
+    const {data:{session},error:sessionError}=await supa().auth.getSession();
+    if(sessionError) throw new Error("No se pudo comprobar la sesión: "+sessionError.message);
+    let activeSession=session;
+    if(activeSession?.expires_at && activeSession.expires_at*1000 <= Date.now()+30000){
+      const refreshed=await supa().auth.refreshSession();
+      if(refreshed.error) throw new Error("La sesión expiró. Vuelve a entrar al panel.");
+      activeSession=refreshed.data.session;
+    }
+    if(!activeSession?.access_token) throw new Error("La sesión no está activa. Vuelve a entrar al panel.");
+    const {data,error}=await supa().functions.invoke("manage-accounts",{
+      body:{action,...payload},
+      headers:{Authorization:"Bearer "+activeSession.access_token}
+    });
     if(error) throw new Error(error.message||"No se pudo completar la operación.");
     if(data?.error) throw new Error(data.error);
     return data;
   }
   async function start() {
     await window.VPS_SUPABASE_READY;
-    const {data:{session}}=await supa().auth.getSession();
+    const {data:{session},error}=await supa().auth.getSession();
+    if(error) throw error;
     if(!session){showLogin();return;}
     await verifyAndLoad();
   }
@@ -24,12 +37,26 @@
   function showApp(){ $("#login-screen").classList.add("hidden"); $("#admin-app").classList.remove("hidden"); }
   async function verifyAndLoad(){
     const {data:{user},error}=await supa().auth.getUser();
-    if(error||!user){showLogin();return;}
-    const {data:profile,error:profileError}=await supa().from("profiles").select("*").eq("id",user.id).maybeSingle();
-    if(profileError||!profile||profile.role!=="direccion"||profile.direction_title!=="director_general"||profile.account_status!=="active"){
-      await supa().auth.signOut(); showLogin(); $("#login-message").textContent="Esta cuenta no tiene permisos de Director General."; return;
+    if(error||!user){
+      await supa().auth.signOut();
+      showLogin();
+      return;
     }
-    state.user=user;state.profile=profile;showApp();await loadAll();
+    const {data:profile,error:profileError}=await supa().from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if(profileError){
+      showApp();
+      notify("La sesión sigue activa, pero no se pudo verificar el perfil: "+profileError.message,true);
+      return;
+    }
+    if(!profile||profile.role!=="direccion"||profile.direction_title!=="director_general"||profile.account_status!=="active"||profile.is_active!==true){
+      await supa().auth.signOut();
+      showLogin();
+      $("#login-message").textContent="Esta cuenta no tiene permisos de Director General.";
+      return;
+    }
+    state.user=user;state.profile=profile;showApp();
+    try{await loadAll();}
+    catch(err){notify("Sesión activa. No se pudieron cargar algunos datos: "+err.message,true);}
   }
   async function loadAll(){
     const [courses,students,staff,requests,enrollments,courseTeachers]=await Promise.all([
@@ -114,7 +141,23 @@
   async function createStaff(e){e.preventDefault();const role=$("#staff-role").value;const courses=[...document.querySelectorAll("#staff-course-options input:checked")].map(x=>x.value);$("#staff-message").textContent="Creando cuenta…";
     try{const result=await callAdmin("create_staff_account",{full_name:$("#staff-name").value.trim(),email:$("#staff-email").value.trim(),role,direction_title:role==="direccion"?$("#staff-direction").value:null,course_ids:role==="profesor"?courses:[],redirect_to:location.origin+location.pathname.replace("admin.html","")});$("#staff-dialog").close();$("#access-username").value=result.username||"";$("#access-password").value=result.initial_password||"";$("#access-dialog").showModal();$("#staff-form").reset();await loadAll()}catch(err){$("#staff-message").textContent=err.message}
   }
-  $("#login-form").addEventListener("submit",async e=>{e.preventDefault();$("#login-message").textContent="Verificando acceso…";const {data,error}=await supa().functions.invoke("login-by-username",{body:{username:$("#login-email").value.trim().toLowerCase(),password:$("#login-password").value}});if(error||data?.error||!data?.session){$("#login-message").textContent=data?.error||"No se pudo iniciar sesión. Comprueba tus credenciales.";return}const {error:sessionError}=await supa().auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError){$("#login-message").textContent="No se pudo establecer la sesión segura.";return}try{await verifyAndLoad()}catch(err){$("#login-message").textContent=err.message}});
+  $("#login-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    $("#login-message").textContent="Verificando acceso…";
+    const {data,error}=await supa().functions.invoke("login-by-username",{
+      body:{username:$("#login-email").value.trim().toLowerCase(),password:$("#login-password").value}
+    });
+    if(error||data?.error||!data?.session){
+      $("#login-message").textContent=data?.error||"No se pudo iniciar sesión. Comprueba tu usuario y contraseña.";
+      return;
+    }
+    const {error:sessionError}=await supa().auth.setSession({
+      access_token:data.session.access_token,refresh_token:data.session.refresh_token
+    });
+    if(sessionError){$("#login-message").textContent="No se pudo establecer la sesión segura: "+sessionError.message;return;}
+    try{await verifyAndLoad();}
+    catch(err){$("#login-message").textContent="Sesión iniciada, pero hubo un problema al cargar el panel: "+err.message;}
+  });
   $("#logout-button").addEventListener("click",async()=>{await supa().auth.signOut();showLogin()});
   $("#refresh-button").addEventListener("click",()=>loadAll().then(()=>notify("Datos actualizados.")).catch(e=>notify(e.message,true)));
   $("#main-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)openView(b.dataset.view)});
@@ -128,5 +171,13 @@
   $("#staff-role").addEventListener("change",()=>{const dir=$("#staff-role").value==="direccion";$("#direction-field").classList.toggle("hidden",!dir);$("#course-fields").classList.toggle("hidden",dir)});
   document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
   document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{const input=$("#"+b.dataset.copy);try{await navigator.clipboard.writeText(input.value);b.textContent="Copiado";setTimeout(()=>b.textContent="Copiar",1800)}catch(e){input.select();document.execCommand("copy")}}));
-  start().catch(e=>{console.error(e);showLogin();$("#login-message").textContent="No se pudo conectar con la plataforma. "+e.message});
+  start().catch(async e=>{
+    console.error(e);
+    try{
+      const {data:{session}}=await supa().auth.getSession();
+      if(session){showApp();notify("Sesión conservada. Error al iniciar el panel: "+e.message,true);return;}
+    }catch(_){}
+    showLogin();
+    $("#login-message").textContent="No se pudo conectar con la plataforma. "+e.message;
+  });
 })();
