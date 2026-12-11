@@ -55,7 +55,7 @@
       return;
     }
     state.user=user;state.profile=profile;showApp();
-    try{await loadAll();}
+    try{await loadAll();const requested=new URLSearchParams(location.search).get("view");if(["overview","requests","students","courses","forms","staff","account"].includes(requested))openView(requested);}
     catch(err){notify("Sesión activa. No se pudieron cargar algunos datos: "+err.message,true);}
   }
   async function loadAll(){
