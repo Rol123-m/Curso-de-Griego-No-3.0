@@ -1,5 +1,5 @@
 // app.js - VERSIÓN COMPLETA CON FECHA GLOBAL Y DESBLOQUEO POR CÓDIGO
-// Fecha de inicio del curso: Martes 3 de marzo de 2026
+// Preparación del curso académico 2027
 
 // ================================
 // CONFIGURACIÓN GLOBAL DEL CURSO
@@ -11,8 +11,8 @@ window.CONFIG = {
     DIAS_DESBLOQUEO: 7,
     
     // FECHA DE INICIO GLOBAL PARA TODOS LOS ESTUDIANTES
-    // Martes 3 de marzo de 2026 a las 00:00 horas
-    FECHA_INICIO_GLOBAL: "2026-05-26T00:00:00-05:00", 
+    // Fecha de inicio a configurar para 2027
+    FECHA_INICIO_GLOBAL: "2027-01-01T00:00:00-05:00", 
 
     // Configuración de grupos
     GRUPOS: {
@@ -146,95 +146,13 @@ window.CONFIG = {
 // ================================
 // DATOS DE ESTUDIANTES POR GRUPO
 // ================================
+// El alumnado de ciclos anteriores no se migra a la convocatoria 2027.
+// Las matrículas nuevas se administrarán desde la plataforma unificada.
 const ESTUDIANTES_POR_GRUPO = {
-    ALFA: [
-        { id: 1, nombre: "Orlando Aguilar Fonseca", email: "orlandoaguilarfonseca@gmail.com", telefono: "56171023", nacionalidad: "Cuba" },
-        { id: 2, nombre: "Dannier Aldana Rivero", email: "aldanadannier@gmail.com", telefono: "54944913", nacionalidad: "Cuba" },
-        { id: 3, nombre: "Yusnel Argote Pérez", email: "yusnelargote@gmail.com", telefono: "5354522889", nacionalidad: "Cuba" },
-        { id: 4, nombre: "Carlos Rodolfo Avila Peña", email: "97noelere@gmail.com", telefono: "+5358603602", nacionalidad: "Cuba" },
-        { id: 5, nombre: "Dariel Brunet Urquia", email: "darielbrunet063@gmail.com", telefono: "51101729", nacionalidad: "Cuba" },
-        { id: 6, nombre: "Eudis Daniel Cardozo Heredia", email: "eudisdanielcardozoheredia@gmail.com", telefono: "50727668", nacionalidad: "Cuba" },
-        { id: 7, nombre: "Jeremías Miguel Cifuentes Lastre", email: "cifuenteslastre@gmail.com", telefono: "+5351317304", nacionalidad: "Cuba" },
-        { id: 8, nombre: "Abel Angel Checca Perez", email: "abelcpz@gmail.com", telefono: "966541324", nacionalidad: "Perú" },
-        { id: 9, nombre: "Saul Abner Flores Alcocer", email: "saulpay2@gmail.com", telefono: "72462615", nacionalidad: "Bolivia" },
-        { id: 10, nombre: "Yailin Fonseca Pérez", email: "yailin45@gmail.com", telefono: "55079500", nacionalidad: "Cuba" },
-        { id: 11, nombre: "Emanuel Fumero Núñez", email: "emanuelfumero253@gmail.com", telefono: "+53 58726216", nacionalidad: "Cuba" },
-        { id: 12, nombre: "César Grabiel García Duaniz", email: "gaceniga2008@gmail.com", telefono: "+53 51118890", nacionalidad: "Cuba" },
-        { id: 13, nombre: "Abimael Enrique García Paniagua", email: "kikesito199620@gmail.com", telefono: "+59177113363", nacionalidad: "Bolivia" },
-        { id: 14, nombre: "Humberto Gómez Pérez", email: "tommydos084@gmail.com", telefono: "9191163202", nacionalidad: "México" },
-        { id: 15, nombre: "Laynis Milagros Hernández Mir", email: "laynishernandez@gmail.com", telefono: "+5358242651", nacionalidad: "Cuba" },
-        { id: 16, nombre: "Mariano Hernández Nápoles", email: "mariano8619@gmail.com", telefono: "51724493", nacionalidad: "Cuba" },
-        { id: 17, nombre: "Geysi Marten Cruzata", email: "gmartencruzata@gmail.com", telefono: "7179841787", nacionalidad: "EE.UU." },
-        { id: 18, nombre: "José Manuel Morales Torres", email: "josedecristo2007@gmail.com", telefono: "56394810", nacionalidad: "Cuba" },
-        { id: 19, nombre: "David Mosquera Cedeño", email: "mosqueracedenodavid@gmail.com", telefono: "53687380", nacionalidad: "Cuba" },
-        { id: 20, nombre: "Usiel Navarro Rodríguez", email: "navarrousiel2@gmail.com", telefono: "50069374", nacionalidad: "Cuba" },
-        { id: 21, nombre: "Ezequiel Osorio Bulté", email: "ezequielosorio0711@gmail.com", telefono: "+53 51203750", nacionalidad: "Cuba" },
-        { id: 22, nombre: "Ángel Antonio Osorio Noda", email: "angelosorionoda@gmail.com", telefono: "53922184", nacionalidad: "Cuba" },
-        { id: 23, nombre: "Josué Pereira Arias", email: "josuepereiraa56@gmail.com", telefono: "+5351092988", nacionalidad: "Cuba" },
-        { id: 24, nombre: "Nolberto Zaldivar", email: "nolbertozaldivar57@gmail.com", telefono: "54194656", nacionalidad: "Cuba" }
-    ],
-    
-    BETA: [
-        { id: 25, nombre: "Dianelis Corrales Martínez", email: "dianeliscorralesmartinez0@gmail.com", telefono: "59571348", nacionalidad: "Cuba" },
-        { id: 26, nombre: "Enrique Jonathan del Castillo Gonzalez", email: "delcastillojonathan257@gmail.com", telefono: "54948063", nacionalidad: "Cuba" },
-        { id: 27, nombre: "Yusnan Despaigne Cabrera", email: "despaigneyusnan@gmail.com", telefono: "56115169", nacionalidad: "Cuba" },
-        { id: 28, nombre: "Carlos Alberto Dixon Magaña", email: "cdixonmagana@gmail.com", telefono: "52491097", nacionalidad: "Cuba" },
-        { id: 29, nombre: "Juan Miguel Gongora Téllez", email: "juansigongora797@gmail.com", telefono: "58248023", nacionalidad: "Cuba" },
-        { id: 30, nombre: "Juan Carlos Hernández Oro", email: "jh4281813@gmail.com", telefono: "52067985", nacionalidad: "Cuba" },
-        { id: 31, nombre: "Rene Hernández Yirat", email: "renehernandezyirat@gmail.com", telefono: "58147112", nacionalidad: "Cuba" },
-        { id: 32, nombre: "Yuraime Lache Laviada", email: "yuralache@yahoo.com", telefono: "+5352820346", nacionalidad: "Cuba" },
-        { id: 33, nombre: "José Antonio Leyva Rigñack", email: "joserinack1988@gmail.com", telefono: "54951048", nacionalidad: "Cuba" },
-        { id: 34, nombre: "Osiel Matos Piñon", email: "olmusic0102@gmail.com", telefono: "53490353", nacionalidad: "Cuba" },
-        { id: 35, nombre: "Enrique Merma", email: "enriquemer79@gmail.com", telefono: "938535488", nacionalidad: "Perú" },
-        { id: 36, nombre: "Yanetsy Nuñez Dominico", email: "yanetsy.nd@gmail.com", telefono: "54722199", nacionalidad: "Cuba" },
-        { id: 37, nombre: "Joel David Plutin Seara", email: "davidjoelplutinseara@gmail.com", telefono: "63640405", nacionalidad: "Cuba" },
-        { id: 38, nombre: "Mirseidis Pita Hinojosa", email: "mirseidis.pita@nauta.com.cu", telefono: "59791606", nacionalidad: "Cuba" },
-        { id: 39, nombre: "Nebaith Ramos Pujay", email: "nramospujay@gmail.com", telefono: "929892376", nacionalidad: "Perú" },
-        { id: 40, nombre: "Elianis Gehovanna Rodríguez Almaguer", email: "elyonelegida@gmail.com", telefono: "56511294", nacionalidad: "Cuba" },
-        { id: 41, nombre: "Luis Miguel Rodríguez Hernández", email: "luismirh07@gmail.com", telefono: "58024666", nacionalidad: "Cuba" },
-        { id: 42, nombre: "Orley Rodríguez Navarro", email: "orleyr84@gmail.com", telefono: "58827531", nacionalidad: "Cuba" },
-        { id: 43, nombre: "Kevin Rodríguez Romero", email: "rodrigyezkevin13@gmail.com", telefono: "59351339", nacionalidad: "Cuba" },
-        { id: 44, nombre: "Isabel Adjany Sánchez Ramírez", email: "isabeladjanysanchez@gmail.com", telefono: "+5355076443", nacionalidad: "Cuba" },
-        { id: 45, nombre: "Neftalis Sosa coello", email: "neftalisosa40@gmail.com", telefono: "59727809", nacionalidad: "Cuba" },
-        { id: 46, nombre: "Emanuel Tito Guerrero", email: "titoemanuel03@gmail.com", telefono: "51464558", nacionalidad: "Cuba" },
-        { id: 47, nombre: "Janet Vargas Cuevas", email: "janetvargascuevas155@gmail.com", telefono: "52998335", nacionalidad: "Cuba" },
-        { id: 71, nombre: "Yaquelín Ramírez", email: "ramirezcuadradoyaqulin@gmail.com", telefono: "56511185", nacionalidad: "Cuba" },
-        { id: 74, nombre: "Ernesto Jiménez del Risco", email: "ernestjr16499@gmail.com", telefono: "58917573", nacionalidad: "Cuba" },
-         { id: 75, nombre: "Melba Gainza", email: "ernestjr16499@gmail.com", telefono: "99765544", nacionalidad: "Cuba" },
-         { id: 76, nombre: "Agustín Nicot", email: "nicot.llorente9@gmail.com", telefono: "53783797", nacionalidad: "Cuba" },
-          { id: 77, nombre: "Maikel Molina", email: "maikel@gmail.com", telefono: "53783795", nacionalidad: "Cuba" },
-          { id: 78, nombre: "Reidel Verdecia", email: "reidel@gmail.com", telefono: "54087652", nacionalidad: "Cuba" },
-          { id: 78, nombre: "Rolando Vega", email: "rolandoVega@gmail.com", telefono: "54082352", nacionalidad: "Cuba" }
-    ],
-    
-    GAMMA: [
-        { id: 48, nombre: "Eliú Arias Rasúa", email: "eliuarias@nauta.cu", telefono: "56771742", nacionalidad: "Cuba" },
-        { id: 49, nombre: "Aldo Benitez Suárez", email: "benitezaldo881@gmail.com", telefono: "55526727", nacionalidad: "Cuba" },
-        { id: 50, nombre: "Caleb Comes Díaz", email: "calebcomesdiaz@gmail.com", telefono: "53867721", nacionalidad: "Cuba" },
-        { id: 51, nombre: "Saraí Coira Rodríguez", email: "saraicoira@gmail.com", telefono: "+53 55077548", nacionalidad: "Cuba" },
-        { id: 52, nombre: "Antonio Cruz Cruz", email: "krus.antonio@gmail.com", telefono: "+5352974066", nacionalidad: "Cuba" },
-        { id: 53, nombre: "Yoander Cutiño Martín", email: "yoander8910@gmail.com", telefono: "54252762", nacionalidad: "Cuba" },
-        { id: 54, nombre: "Luis Gerardo Escalante", email: "gerluis12345@gmail.com", telefono: "1125194390", nacionalidad: "Argentina" },
-        { id: 55, nombre: "Eilen Ochoa", email: "eilenochoatabares@gmail.com", telefono: "58458529", nacionalidad: "Cuba" },
-        { id: 56, nombre: "Ernesto Miguel Fernández Oliva", email: "ernestom.fernandez123@gmail.com", telefono: "+5358107514", nacionalidad: "Cuba" },
-        { id: 57, nombre: "María Claudia Grave de Peralta", email: "mariaclgpc05@gmail.com", telefono: "51704889", nacionalidad: "Cuba" },
-        { id: 58, nombre: "Alessandro Guillén García", email: "guillengarciaalessandro7@gmail.com", telefono: "54913901", nacionalidad: "Cuba" },
-        { id: 59, nombre: "Jesús Hernández Reina", email: "jesushernandezreina400@gmail.com", telefono: "+53 63655980", nacionalidad: "Cuba" },
-        { id: 60, nombre: "Ruliseidis Legra Tamayo", email: "ruliseidisl@gmail.com", telefono: "54403040", nacionalidad: "Cuba" },
-        { id: 61, nombre: "Reynier Limonta Domínguez", email: "limontareynier50@gmail.com", telefono: "+53 58145138", nacionalidad: "Cuba" },
-        { id: 62, nombre: "Yanisleydi Martinez Lafita", email: "martinezlafitayanisleydi@gmail.com", telefono: "51464558", nacionalidad: "Cuba" },
-        { id: 63, nombre: "Ledian Medina Isaac", email: "juventud3xcristo@gmail.com", telefono: "58092690", nacionalidad: "Cuba" },
-        { id: 64, nombre: "Justo Pila Reinoso", email: "justo.sarita1976@gmail.com", telefono: "+5354127358", nacionalidad: "Cuba" },
-        { id: 65, nombre: "Santiago Joaquin Romero Fernández", email: "santirf2802@hotmail.com", telefono: "3624226037", nacionalidad: "Argentina" },
-        { id: 66, nombre: "Wilfrido Sánchez Ramírez", email: "wsanchezramirez83@gmail.com", telefono: "52400256", nacionalidad: "Cuba" },
-        { id: 67, nombre: "Ana Iris Varona González", email: "ana.iris.varona88@gmail.com", telefono: "53027626", nacionalidad: "Cuba" },
-        { id: 68, nombre: "Luis Ramón Verdecia Peramo", email: "verdeciaperamo@gmail.com", telefono: "58026276", nacionalidad: "Cuba" },
-        { id: 69, nombre: "Juan Gabriel Villahermosa", email: "pastorgabrielv.na@gmail.com", telefono: "+584265589474", nacionalidad: "Venezuela" },
-        { id: 70, nombre: "Lazara Salet Vera Gomez", email: "Veragomezlazarasslet@gmail.con", telefono: "50334200", nacionalidad: "Cuba" },
-        { id: 72, nombre: "Frank Rodríguez Díaz", email: "dyamila964@gmail.com", telefono: "52998335", nacionalidad: "Cuba" },
-        { id: 73, nombre: "José Daniel Arias Alvarez", email: "eliuarias@nauta.cu", telefono: "56535853", nacionalidad: "Cuba" }
-    ]
-};
+    ALFA: [],
+    BETA: [],
+    GAMMA: []
+
 
 // ID de profesores (IDs reservados: 100-199 para profesores)
 const PROFESORES = [
