@@ -16,7 +16,7 @@
       detectSessionInUrl: true,
       storageKey: location.pathname.endsWith("/admin.html")
         ? "sb-zczssstnolqlcrdbgpzr-admin-auth-token"
-        : "sb-zczssstnolqlcrdbgpzr-griego-3-auth-token"
+        : "sb-zczssstnolqlcrdbgpzr-campus-auth-token"
     }
   });
 
