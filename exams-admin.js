@@ -115,7 +115,7 @@
     renderQuestions();renderPreview();
   }
   function events(){
-    $("#main-nav").addEventListener("click",e=>{const b=e.target.closest('[data-view="exams"]');if(b){$("#page-title").textContent="Exámenes de '+courseLabel()+'";load().catch(fail);}});
+    $("#main-nav").addEventListener("click",e=>{const b=e.target.closest('[data-view="exams"]');if(b){$("#page-title").textContent="Exámenes de "+courseLabel()+"";load().catch(fail);}});
     $("#admin-course-switch")?.addEventListener("change",()=>{if(!$("#view-exams").classList.contains("hidden")){$("#page-title").textContent="Exámenes de "+courseLabel();$(".exams-hero h2").textContent="Exámenes de "+courseLabel();load().catch(fail);}});
     $("#exam-create").addEventListener("click",()=>openExam().catch(fail));
     $("#exam-search").addEventListener("input",render);$("#exam-status-filter").addEventListener("change",render);
