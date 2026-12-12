@@ -1,4 +1,4 @@
-const CACHE='lenguas-griego-shell-v16';
+const CACHE='lenguas-griego-shell-v17';
 const CORE=["./","./index.html","./semana.html","./styles.css","./admin.css","./app.js","./semana.js","./student-portal.js","./admin.html","./admin.js","./exams-admin.js","./supabase-client.js","./pwa.js","./manifest.webmanifest","./icon-lenguas.svg"];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(CORE.map(async path=>{try{const res=await fetch(path,{cache:'reload'});if(res.ok)await c.put(path,res);}catch(_){}}));})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('lenguas-griego-shell-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
