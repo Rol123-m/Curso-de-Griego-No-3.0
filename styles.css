@@ -1703,3 +1703,16 @@ body{min-width:320px;overflow-x:clip;background:var(--campus-bg);color:var(--cam
 .vps-course-switch>span{font-size:11px!important;font-weight:850!important;color:#1d466b!important;white-space:nowrap}
 .vps-course-switch select{display:block!important;visibility:visible!important;opacity:1!important;width:auto!important;max-width:none!important;min-width:180px!important;min-height:38px!important;padding:8px 12px!important;border:1px solid #b9cee1!important;border-radius:8px!important;background:#eaf2fa!important;color:#1d466b!important;font-size:13px!important;font-weight:800!important}
 @media(max-width:680px){.campus-course-nav{justify-content:stretch;margin:-18px 0 20px}.vps-course-switch{width:100%!important;min-width:0!important;flex-direction:column!important;align-items:stretch!important}.vps-course-switch select{width:100%!important;min-width:0!important}}
+
+/* Selector global de asignaturas en la cabecera del campus */
+.gp-course-switch{display:flex!important;align-items:center;gap:10px;margin-left:auto;padding:7px 10px;border:1px solid #ffffff55;border-radius:10px;background:#ffffff18;max-width:100%}
+.gp-course-switch>span{font-size:9px;font-weight:850;letter-spacing:.09em;color:#fff;white-space:nowrap}
+.gp-course-switch select{min-height:34px;max-width:220px;border:1px solid #ffffff66;border-radius:7px;padding:5px 9px;background:#fff;color:#24384b;font-size:12px;font-weight:750}
+.gp-top{display:flex!important;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:600px){.gp-course-switch{order:3;width:100%;margin:8px 0 0;justify-content:space-between}.gp-course-switch select{flex:1;max-width:none;min-width:0}.gp-top{align-items:flex-start}}
+
+/* Campus Griego: identidad azul en el encabezado y superficies */
+body:has(.gp-shell) .gp-top{background:linear-gradient(135deg,#173f67 0%,#245d8d 100%)!important;color:#fff!important;border-bottom:0!important}
+body:has(.gp-shell) .gp-top h1,body:has(.gp-shell) .gp-top small{color:#fff!important}
+body:has(.gp-shell) .gp-live{background:#ffffff20!important;color:#fff!important}
+
