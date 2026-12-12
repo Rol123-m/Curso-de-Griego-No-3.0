@@ -15,7 +15,7 @@
       persistSession: true,
       detectSessionInUrl: true,
       storageKey: location.pathname.endsWith("/admin.html")
-        ? "sb-zczssstnolqlcrdbgpzr-admin-auth-token"
+        ? "sb-zczssstnolqlcrdbgpzr-campus-auth-token"
         : "sb-zczssstnolqlcrdbgpzr-campus-auth-token"
     }
   });
