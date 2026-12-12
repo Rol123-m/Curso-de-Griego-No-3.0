@@ -264,6 +264,8 @@ class CursoGriegoApp {
         }else throw new Error('Tu cuenta no tiene un rol habilitado para este curso.');
         this.usuarioActual.supabaseUserId=user.id;
         this.usuarioActual.cursoActual='griego-koine';
+        document.body.classList.remove('campus-theme-griego','campus-theme-hebreo');
+        document.body.classList.add('campus-theme-griego');
         this.usuarioActual.cursosDisponibles=availableCourses;
         localStorage.setItem('usuarioActual',JSON.stringify(this.usuarioActual));
         localStorage.setItem('autenticado','true');
@@ -271,8 +273,18 @@ class CursoGriegoApp {
     }
 
     generarSelectorCursos() {
-        if(!(this.usuarioActual?.cursosDisponibles||[]).some(r=>r.slug==='hebreo-biblico'))return '';
-        return `<label class="vps-course-switch"><span>CAMBIAR ASIGNATURA</span><select aria-label="Cambiar asignatura" onchange="if(this.value)location.href=this.value"><option value="">Griego Koiné</option><option value="https://rol123-m.github.io/Curso-de-Hebreo-No-2.0/">Hebreo Bíblico</option></select></label>`;
+        const disponibles = this.usuarioActual?.cursosDisponibles || [];
+        const esDireccion = ['direccion','director_general'].includes(this.usuarioActual?.rol) ||
+            ['direccion','director_general'].includes(this.usuarioActual?.role);
+        const tieneOtroCurso = esDireccion || disponibles.some(r => r.slug === 'hebreo-biblico');
+        if (!tieneOtroCurso) return '';
+        return `<label class="vps-course-switch vps-course-switch--griego-koine" aria-label="Cambiar entre cursos">
+            <span>CAMBIAR ASIGNATURA</span>
+            <select aria-label="Cambiar asignatura" onchange="if(this.value)location.href=this.value">
+                <option value="" selected>Griego Koiné · actual</option>
+                <option value="https://rol123-m.github.io/Curso-de-Hebreo-No-2.0/">Hebreo Bíblico</option>
+            </select>
+        </label>`;
     }
 
     mostrarFormularioNuevaContrasena() {
