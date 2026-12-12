@@ -1695,3 +1695,11 @@ body{min-width:320px;overflow-x:clip;background:var(--campus-bg);color:var(--cam
 .vps-course-switch select:focus{box-shadow:0 0 0 3px #275c9022!important}
 .dashboard-header .user-actions{align-items:center;gap:12px}
 @media(max-width:680px){.vps-course-switch{width:100%;min-width:0}.vps-course-switch select{max-width:none}}
+
+
+/* Selector de asignaturas: barra independiente y siempre visible en el dashboard */
+.campus-course-nav{display:flex!important;justify-content:flex-end;align-items:center;width:100%;margin:-28px 0 28px}
+.vps-course-switch{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important;flex-direction:row!important;align-items:center;gap:12px!important;width:auto!important;min-width:300px!important;padding:12px 16px!important;border:1px solid #b9cee1!important;border-left:5px solid #275c90!important;border-radius:12px!important;background:#fff!important;box-shadow:0 6px 20px rgba(20,50,80,.12)!important}
+.vps-course-switch>span{font-size:11px!important;font-weight:850!important;color:#1d466b!important;white-space:nowrap}
+.vps-course-switch select{display:block!important;visibility:visible!important;opacity:1!important;width:auto!important;max-width:none!important;min-width:180px!important;min-height:38px!important;padding:8px 12px!important;border:1px solid #b9cee1!important;border-radius:8px!important;background:#eaf2fa!important;color:#1d466b!important;font-size:13px!important;font-weight:800!important}
+@media(max-width:680px){.campus-course-nav{justify-content:stretch;margin:-18px 0 20px}.vps-course-switch{width:100%!important;min-width:0!important;flex-direction:column!important;align-items:stretch!important}.vps-course-switch select{width:100%!important;min-width:0!important}}
