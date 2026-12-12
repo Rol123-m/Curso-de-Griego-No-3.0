@@ -1,13 +1,15 @@
 (() => {
   "use strict";
   const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const GREEK_COURSE="41fd36e7-54c9-45b4-b75c-764199fc309c";
+  const DEFAULT_COURSE="41fd36e7-54c9-45b4-b75c-764199fc309c";
+  const courseId=()=>$("#admin-course-switch")?.value||DEFAULT_COURSE;
+  const courseLabel=()=>courseId()==="08991c19-1ae5-4189-aab1-403c046df2ff"?"Hebreo Bíblico":"Griego Koiné";
   const st={exams:[],active:null,questions:[],editingQuestion:null,activeTab:"settings"};
   const db=()=>window.vpsSupabase;
   const say=(m,bad=false)=>{const x=$("#exam-save-status");x.textContent=m;x.style.color=bad?"#a34c45":"#397653";};
   const fail=e=>{console.error(e);say(e.message||"No se pudo completar la operación.",true);};
   async function load(){
-    const {data,error}=await db().from("exams").select("id,course_id,title,description,is_published,allow_retake,time_limit_minutes,passing_score,sort_order,lesson_id,available_from,available_until").eq("course_id",GREEK_COURSE).order("sort_order").order("created_at");
+    const {data,error}=await db().from("exams").select("id,course_id,title,description,is_published,allow_retake,time_limit_minutes,passing_score,sort_order,lesson_id,available_from,available_until").eq("course_id",courseId()).order("sort_order").order("created_at");
     if(error)throw error;
     st.exams=(data||[]).filter(x=>/^Examen\s/i.test(x.title)||x.title==="Alfabeto.");
     render();
@@ -93,7 +95,7 @@
       if(st.active){
         const {data,error}=await db().from("exams").update(payload).eq("id",st.active.id).select().single();if(error)throw error;st.active=data;
       }else{
-        const {data,error}=await db().from("exams").insert({...payload,course_id:GREEK_COURSE,lesson_id:null}).select().single();if(error)throw error;st.active=data;st.exams.push(data);$("#exam-dialog-title").textContent="Editar evaluación";
+        const {data,error}=await db().from("exams").insert({...payload,course_id:courseId(),lesson_id:null}).select().single();if(error)throw error;st.active=data;st.exams.push(data);$("#exam-dialog-title").textContent="Editar evaluación";
       }
       await load();st.active=st.exams.find(x=>x.id===st.active.id)||st.active;say("Cambios guardados correctamente.");
       if($("#exam-published").checked) say("Examen publicado. Comprueba la vista previa antes de avisar a los estudiantes.");
@@ -113,7 +115,8 @@
     renderQuestions();renderPreview();
   }
   function events(){
-    $("#main-nav").addEventListener("click",e=>{const b=e.target.closest('[data-view="exams"]');if(b){$("#page-title").textContent="Exámenes de Griego Koiné";load().catch(fail);}});
+    $("#main-nav").addEventListener("click",e=>{const b=e.target.closest('[data-view="exams"]');if(b){$("#page-title").textContent="Exámenes de '+courseLabel()+'";load().catch(fail);}});
+    $("#admin-course-switch")?.addEventListener("change",()=>{if(!$("#view-exams").classList.contains("hidden")){$("#page-title").textContent="Exámenes de "+courseLabel();$(".exams-hero h2").textContent="Exámenes de "+courseLabel();load().catch(fail);}});
     $("#exam-create").addEventListener("click",()=>openExam().catch(fail));
     $("#exam-search").addEventListener("input",render);$("#exam-status-filter").addEventListener("change",render);
     $("#exams-list").addEventListener("click",e=>{const edit=e.target.closest("[data-exam-edit]"),prev=e.target.closest("[data-exam-preview]");if(edit)openExam(edit.dataset.examEdit).catch(fail);if(prev)openExam(prev.dataset.examPreview,true).catch(fail);});
