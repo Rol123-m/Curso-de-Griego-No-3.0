@@ -1716,3 +1716,10 @@ body:has(.gp-shell) .gp-top{background:linear-gradient(135deg,#173f67 0%,#245d8d
 body:has(.gp-shell) .gp-top h1,body:has(.gp-shell) .gp-top small{color:#fff!important}
 body:has(.gp-shell) .gp-live{background:#ffffff20!important;color:#fff!important}
 
+
+/* Selector refinado · identidad azul del campus de Griego */
+body:has(.gp-shell) .gp-course-switch{display:flex!important;align-items:center;gap:8px;margin-left:auto;padding:5px 6px 5px 12px;border:1px solid #d5e1eb;border-radius:13px;background:#fff;box-shadow:0 4px 14px #173f6714;max-width:100%}
+body:has(.gp-shell) .gp-course-switch>span{font-size:9px;font-weight:850;letter-spacing:.09em;color:#52718b;white-space:nowrap}
+body:has(.gp-shell) .gp-course-switch select{appearance:none;min-height:36px;max-width:210px;border:0;border-radius:9px;padding:7px 34px 7px 12px;background:#173f67;color:#fff;font-size:12px;font-weight:750;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+body:has(.gp-shell) .gp-course-switch select:focus{outline:3px solid #9fc2df;outline-offset:2px}
+@media(max-width:600px){body:has(.gp-shell) .gp-course-switch{width:100%;box-sizing:border-box;justify-content:space-between;margin:5px 0 0;padding:6px 7px 6px 11px}body:has(.gp-shell) .gp-course-switch select{flex:1;max-width:none}}
