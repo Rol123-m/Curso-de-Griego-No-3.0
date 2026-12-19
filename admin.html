@@ -50,7 +50,7 @@
     <main class="main-area">
       <header class="topbar">
         <div><p class="eyebrow">DIRECCIÓN GENERAL</p><h1 id="page-title">Resumen institucional</h1></div>
-        <div class="top-actions"><label class="admin-course-context"><span>ASIGNATURA ACTIVA</span></label><span class="live-dot"></span><span>Conectado a Supabase</span><button id="refresh-button" class="icon-button" title="Actualizar">↻</button></div>
+        <div class="top-actions"><label class="admin-course-context"><span>ASIGNATURA ACTIVA</span><select id="admin-course-switch" aria-label="Asignatura"><option value="41fd36e7-54c9-45b4-b75c-764199fc309c">Griego Koiné</option><option value="08991c19-1ae5-4189-aab1-403c046df2ff">Hebreo Bíblico</option><option value="5a9f7c31-8d42-4b67-9e11-2027a11e0003">Griego III</option></select></label><span class="live-dot"></span><span>Conectado a Supabase</span><button id="refresh-button" class="icon-button" title="Actualizar">↻</button></div>
       </header>
       <div id="global-message" class="global-message hidden" role="status"></div>
       <section id="view-overview" class="view">
@@ -86,7 +86,7 @@
 
       <section id="view-exams" class="view hidden exams-workspace">
         <div class="exams-hero"><div><span class="exams-kicker">EVALUACIÓN ACADÉMICA</span><h2>Evaluaciones por asignatura</h2><p>Administra las evaluaciones de las asignaturas conectadas, configura intentos y tiempo, y revisa cómo verá la evaluación el estudiante.</p></div><button id="exam-create" class="primary">＋ Crear examen</button></div>
-        <div class="exams-toolbar"><select id="admin-course-switch" aria-label="Asignatura"><option value="41fd36e7-54c9-45b4-b75c-764199fc309c">Griego Koiné</option><option value="08991c19-1ae5-4189-aab1-403c046df2ff">Hebreo Bíblico</option><option value="5a9f7c31-8d42-4b67-9e11-2027a11e0003">Griego III</option></select><label class="exam-search">⌕ <input id="exam-search" placeholder="Buscar examen por título…"></label><select id="exam-status-filter"><option value="all">Todos los estados</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></div>
+        <div class="exams-toolbar"><label class="exam-search">⌕ <input id="exam-search" placeholder="Buscar examen por título…"></label><select id="exam-status-filter"><option value="all">Todos los estados</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></div>
         <div id="exam-summary" class="exam-summary"></div><div id="exams-list" class="exams-list"><div class="empty-state">Cargando exámenes…</div></div>
       </section>
 
