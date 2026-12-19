@@ -132,6 +132,8 @@
     const select=$("#form-course-select");if(!select)return;
     const available=state.forms.map(f=>({form:f,course:state.courses.find(c=>c.id===f.course_id)})).filter(x=>x.course);
     select.innerHTML=available.map(x=>'<option value="'+x.course.id+'">'+esc(x.course.name)+'</option>').join("");
+    const preferred=$("#admin-course-switch")?.value||localStorage.getItem("vps-admin-course");
+    if(preferred&&available.some(x=>x.course.id===preferred))select.value=preferred;
     $("#forms-total-count").textContent=String(available.length);
     $("#form-course-cards").innerHTML=available.map(x=>'<button type="button" class="form-course-choice" data-select-form="'+x.course.id+'"><span class="form-course-symbol">'+(x.course.language==="he"?"א":"Α")+'</span><span class="form-course-choice-copy"><strong>'+esc(x.course.name)+'</strong><small>'+(x.form.is_open?"Recibiendo solicitudes":"Inscripciones cerradas")+'</small></span><span class="form-course-arrow">→</span></button>').join("")||'<div class="empty-state">No hay formularios configurados.</div>';
     if(!available.length) $("#form-editor-status").textContent="No hay formularios configurados.";
@@ -263,7 +265,26 @@
   $("#logout-button").addEventListener("click",async()=>{await supa().auth.signOut();showLogin()});
   $("#refresh-button").addEventListener("click",()=>loadAll().then(()=>notify("Datos actualizados.")).catch(e=>notify(e.message,true)));
   $("#main-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)openView(b.dataset.view)});
-  $("#form-course-select")?.addEventListener("change",()=>loadSelectedForm().catch(e=>notify(e.message,true)));
+  const globalCourse=$("#admin-course-switch");
+  if(globalCourse){
+    const savedCourse=localStorage.getItem("vps-admin-course");
+    if(savedCourse&&Array.from(globalCourse.options).some(o=>o.value===savedCourse))globalCourse.value=savedCourse;
+    globalCourse.addEventListener("change",()=>{
+      localStorage.setItem("vps-admin-course",globalCourse.value);
+      const formSelect=$("#form-course-select");
+      if(formSelect&&Array.from(formSelect.options).some(o=>o.value===globalCourse.value)){
+        formSelect.value=globalCourse.value;
+        if(!$("#view-forms").classList.contains("hidden"))loadSelectedForm().catch(e=>notify(e.message,true));
+      }
+    });
+  }
+  $("#form-course-select")?.addEventListener("change",()=>{
+    const global=$("#admin-course-switch");
+    if(global&&Array.from(global.options).some(o=>o.value===$("#form-course-select").value)){
+      global.value=$("#form-course-select").value;localStorage.setItem("vps-admin-course",global.value);
+    }
+    loadSelectedForm().catch(e=>notify(e.message,true));
+  });
   $("#form-course-cards")?.addEventListener("click",e=>{const b=e.target.closest("[data-select-form]");if(!b)return;$("#form-course-select").value=b.dataset.selectForm;loadSelectedForm().catch(err=>notify(err.message,true));});
   $("#save-form-settings")?.addEventListener("click",()=>saveFormSettings().catch(e=>notify(e.message,true)));
   $("#add-form-field")?.addEventListener("click",()=>addFormField().catch(e=>notify(e.message,true)));
