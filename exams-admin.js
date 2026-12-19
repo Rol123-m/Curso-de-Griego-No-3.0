@@ -3,7 +3,7 @@
   const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const DEFAULT_COURSE="41fd36e7-54c9-45b4-b75c-764199fc309c";
   const courseId=()=>$("#admin-course-switch")?.value||DEFAULT_COURSE;
-  const courseLabel=()=>courseId()==="08991c19-1ae5-4189-aab1-403c046df2ff"?"Hebreo Bíblico":"Griego Koiné";
+  const courseLabel=()=>courseId()==="08991c19-1ae5-4189-aab1-403c046df2ff"?"Hebreo Bíblico":courseId()==="5a9f7c31-8d42-4b67-9e11-2027a11e0003"?"Griego III":"Griego Koiné";
   const st={exams:[],active:null,questions:[],editingQuestion:null,activeTab:"settings"};
   const db=()=>window.vpsSupabase;
   const say=(m,bad=false)=>{const x=$("#exam-save-status");x.textContent=m;x.style.color=bad?"#a34c45":"#397653";};
