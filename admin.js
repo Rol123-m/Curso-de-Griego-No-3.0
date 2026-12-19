@@ -234,7 +234,7 @@
     $("#approve-request")?.addEventListener("click",()=>approveRequest(id));
   }
   async function setRequestStatus(id,status){try{await callAdmin("set_registration_status",{submission_id:id,status});$("#detail-dialog").close();notify("Estado de la solicitud actualizado.");await loadAll()}catch(e){notify(e.message,true)}}
-  async function approveRequest(id){
+  async function approveRequest(id){const request=state.requests.find(x=>x.id===id);if(request?.courses?.slug==="griego-iii"&&!confirm("Antes de aprobar Griego III, confirma que has revisado y validado la aprobación de Griego I y Griego II, así como las instituciones y calificaciones declaradas."))return;
     if(!confirm("¿Aprobar esta solicitud, crear el expediente y activar la matrícula?"))return;
     try{const result=await callAdmin("approve_registration",{submission_id:id});$("#detail-dialog").close();$("#access-username").value=result.username||"";$("#access-password").value=result.initial_password||"";$("#access-dialog").showModal();notify("Matrícula aprobada y cuenta creada.");await loadAll()}catch(e){notify(e.message,true)}
   }
